@@ -9,6 +9,9 @@ export type Profile = {
   firstName: string;
   lastName: string;
   preferredLanguage: "kk" | "ru" | "en";
+  email: string;
+  phone: string | null;
+  birthDate: string | null;
 };
 
 export type AuthState = {

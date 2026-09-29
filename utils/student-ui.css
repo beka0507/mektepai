@@ -1,0 +1,16 @@
+.schedule-toggle { margin: 15px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.schedule-toggle button { min-height: 32px; padding: 0 11px; border: 1px solid #e0e8e3; border-radius: 6px; color: #687b7c; background: #fff; cursor: pointer; font: inherit; font-size: 9px; }
+.schedule-toggle button[aria-pressed="true"] { color: #326c74; border-color: #9bbdb1; background: #edf5f0; }
+.week-grid,.progress-list { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
+.assignment-list { display: grid; gap: 8px; }
+.assignment-card { min-width: 0; padding: 13px; display: grid; gap: 7px; border: 1px solid #e5ebe6; border-radius: 8px; background: #fff; }
+.assignment-card:hover { border-color: #b8d4c7; background: #f8fbf8; }
+.assignment-card b { overflow-wrap: anywhere; font-size: 11px; }
+.assignment-card small { color: #879493; font-size: 8px; }
+.assignment-status { width: fit-content; display: inline-flex; align-items: center; gap: 5px; font-size: 8px; }
+.status-pending { color: #9a7041; }.status-submitted,.status-graded { color: #4d8870; }.status-overdue,.status-absent { color: #a66158; }.status-present { color: #4d8870; }.status-excused { color: #9a7041; }
+.profile-readonly { padding: 9px 0; display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #f0f2f0; font-size: 9px; }.profile-readonly span { color: #98a3a0; }.profile-readonly b { text-align: right; overflow-wrap: anywhere; }
+.profile-form,.join-class-form,.submission-form { margin-top: 16px; display: grid; gap: 10px; }.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }.profile-form label,.join-class-form label,.submission-form label { display: grid; gap: 5px; color: #617477; font-size: 9px; }.profile-form input,.join-class-form input,.submission-form textarea { width: 100%; min-height: 35px; padding: 8px 9px; border: 1px solid #e0e8e3; border-radius: 5px; color: var(--ink); background: #fff; font: inherit; font-size: 9px; }.submission-form textarea { resize: vertical; }.profile-message { margin: 0; color: #587a72; font-size: 9px; line-height: 1.6; }
+.grade-row { padding: 10px 0; display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center; gap: 10px; border-top: 1px solid #f0f2f0; font-size: 9px; }.grade-row .pill { font-size: 8px; }.grade-feedback { grid-column: 2/-1; margin: 0; color: #879493; font-size: 8px; line-height: 1.5; }.attendance-dot { width: 3px !important; height: 24px !important; }.streak-value { margin: 10px 0 0; color: #326c74; font-size: 25px; font-weight: 700; }.achievement-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 11px; }
+
+@import './student-ui-mobile.css';

@@ -6,6 +6,7 @@ import "@fontsource/noto-sans/500.css";
 import "@fontsource/noto-sans/600.css";
 import "@fontsource/noto-sans/700.css";
 import "./globals.css";
+import "./student-ui-import.css";
 
 export const metadata: Metadata = {
   title: { default: "MektepAI.kz — Мектептің интеллектуалды цифрлық ортасы", template: "%s | MektepAI" },

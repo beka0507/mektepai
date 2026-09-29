@@ -1,0 +1,10 @@
+@media (max-width: 900px) {
+  .week-grid,.achievement-grid { grid-template-columns: repeat(2,1fr); }
+}
+@media (max-width: 640px) {
+  .schedule-toggle { max-width: 100%; }
+  .week-grid,.progress-list,.achievement-grid { grid-template-columns: 1fr; }
+  .profile-grid { grid-template-columns: 1fr; }
+  .grade-row { grid-template-columns: auto minmax(0,1fr) auto; }
+  .grade-row small { display: none; }
+}
