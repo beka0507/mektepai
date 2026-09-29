@@ -1,0 +1,5 @@
+import type { Metadata } from "next";
+import { DEMO_TEACHER_MATERIALS } from "@/lib/demo/teacher";
+import { TeacherActionForm } from "@/components/teacher/teacher-forms";
+export const metadata: Metadata = { title: "Мұғалім материалдары" };
+export default async function TeacherMaterialsPage() { return <><div className="demo-breadcrumb">Мұғалім / Материалдар</div><div className="demo-heading"><div><h1>Материалдар</h1><p>PDF, DOCX, TXT және image материалдарын өз пәніңіз бен сыныбыңызға жүктеңіз.</p></div><div className="demo-date">ДЕМО ДЕРЕК</div></div><div className="teacher-layout"><section className="demo-panel"><h2>Материал жүктеу</h2><p className="panel-caption">Кейін Knowledge Base embeddings pipeline-іне қосылады.</p><TeacherActionForm kind="material" /></section><section className="demo-panel"><h2>Менің материалдарым</h2>{DEMO_TEACHER_MATERIALS.map((material) => <div className="assignment-row" key={material.id}><span><b>{material.title}</b><small>{material.subject} · {material.className} · {material.mimeType}</small></span></div>)}</section></div></>; }

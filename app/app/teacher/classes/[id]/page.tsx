@@ -1,0 +1,6 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTeacherClasses } from "@/services/teachers/classes";
+
+export const metadata: Metadata = { title: "Сынып мәліметтері" };
+export default async function TeacherClassDetailPage({ params }: { params: Promise<{ id: string }> }) { const { id } = await params; const { classes } = await getTeacherClasses(); const item = classes.find((teacherClass) => teacherClass.id === id); if (!item) notFound(); return <><div className="demo-breadcrumb">Мұғалім / Сыныптарым / {item.name}</div><div className="demo-heading"><div><h1>{item.name} сыныбы</h1><p>{item.subject} · {item.room}-кабинет · {item.studentCount} оқушы.</p></div><div className="demo-date">ДЕМО ДЕРЕК</div></div><div className="feature-cards"><article className="feature-card"><h3>Оқушылар</h3><p>{item.studentCount} оқушы</p></article><article className="feature-card"><h3>Тапсырмалар</h3><p>3 submission тексеруді күтуде</p></article><article className="feature-card"><h3>Қатысу</h3><p>96% осы аптада</p></article></div><section className="demo-panel"><h2>Рұқсат шегі</h2><p className="panel-caption">Teacher тек өзіне бекітілген сынып пен пән нәтижелерін көреді. Production access RLS арқылы шектеледі.</p></section></>; }

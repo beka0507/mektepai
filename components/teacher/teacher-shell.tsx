@@ -1,0 +1,12 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { BookOpenCheck, CalendarDays, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, Sparkles, UsersRound } from "lucide-react";
+
+const teacherLinks = [["Басты бет", "/app/teacher", LayoutDashboard], ["Сыныптарым", "/app/teacher/classes", UsersRound], ["Сабақтар", "/app/teacher/lessons", CalendarDays], ["Тапсырмалар", "/app/teacher/assignments", ClipboardCheck], ["Қатысу", "/app/teacher/attendance", GraduationCap], ["Материалдар", "/app/teacher/materials", FileText], ["Менің сыныбым", "/app/teacher/my-class", BookOpenCheck], ["Teacher Studio", "/app/ai/studio", Sparkles]] as const;
+
+export function TeacherSidebar({ name }: { name: string }) {
+  const path = usePathname();
+  return <aside className="demo-sidebar"><div className="demo-school"><span className="school-avatar">M</span><span><b>MektepAI Demo School</b><small>Мұғалім кеңістігі</small></span></div><div className="role-caption">МҰҒАЛІМ КЕҢІСТІГІ</div><nav className="demo-nav">{teacherLinks.map(([label, href, Icon]) => <Link href={href} key={href} aria-current={path === href ? "page" : undefined}><Icon />{label}</Link>)}</nav><Link className="demo-user" href="/app/teacher/profile"><span className="user-avatar">{name.charAt(0) || "Д"}</span><span><b>{name}</b><small>Профильді көру</small></span></Link></aside>;
+}

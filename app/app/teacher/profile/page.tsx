@@ -1,0 +1,5 @@
+import type { Metadata } from "next";
+import { getTeacherOverview } from "@/services/teachers/overview";
+import { TeacherActionForm } from "@/components/teacher/teacher-forms";
+export const metadata: Metadata = { title: "Мұғалім профилі" };
+export default async function TeacherProfilePage() { const { data } = await getTeacherOverview(); return <><div className="demo-breadcrumb">Мұғалім / Профиль</div><div className="demo-heading"><div><h1>{data.profile.firstName} {data.profile.lastName}</h1><p>Мұғалім профилі мен пәндер.</p></div><div className="demo-date">ДЕМО ДЕРЕК</div></div><section className="demo-panel"><div className="profile-readonly"><span>Email</span><b>{data.profile.email}</b></div><div className="profile-readonly"><span>Телефон</span><b>{data.profile.phone}</b></div><div className="profile-readonly"><span>Пәндер</span><b>{data.profile.subjects.join(", ")}</b></div><div className="profile-readonly"><span>Class Teacher</span><b>{data.profile.isClassTeacher ? "Иә · 8А" : "Жоқ"}</b></div><TeacherActionForm kind="material" /></section></>; }

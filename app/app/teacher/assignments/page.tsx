@@ -1,0 +1,5 @@
+import type { Metadata } from "next";
+import { getTeacherOverview } from "@/services/teachers/overview";
+import { TeacherActionForm } from "@/components/teacher/teacher-forms";
+export const metadata: Metadata = { title: "Мұғалім тапсырмалары" };
+export default async function TeacherAssignmentsPage() { const { data } = await getTeacherOverview(); return <><div className="demo-breadcrumb">Мұғалім / Тапсырмалар</div><div className="demo-heading"><div><h1>Тапсырмалар</h1><p>Тапсырма жасаңыз, deadline қойыңыз және submission-дарды бақылаңыз.</p></div><div className="demo-date">ДЕМО ДЕРЕК</div></div><div className="teacher-layout"><section className="demo-panel"><h2>Жаңа тапсырма</h2><TeacherActionForm kind="assignment" /></section><section className="demo-panel"><h2>Менің тапсырмаларым</h2>{data.assignments.map((assignment) => <div className="assignment-row" key={assignment.id}><span><b>{assignment.title}</b><small>{assignment.subject} · {assignment.status}</small></span><span className="pill">{assignment.grade ? `${assignment.grade}%` : "Тексеру"}</span></div>)}</section></div></>; }
