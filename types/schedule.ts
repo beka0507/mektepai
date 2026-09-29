@@ -1,0 +1,24 @@
+export type ScheduleStatus = "scheduled" | "cancelled" | "moved" | "substitute";
+export type ScheduleRole = "STUDENT" | "TEACHER" | "PARENT" | "DEPUTY" | "DIRECTOR";
+export type ScheduleEntry = {
+  id: string;
+  schoolId: string;
+  academicYearId: string | null;
+  termId: string | null;
+  classId: string;
+  className: string;
+  subjectId: string;
+  subject: string;
+  teacherId: string | null;
+  teacher: string;
+  roomId: string | null;
+  room: string;
+  weekday: number;
+  startsAt: string;
+  endsAt: string;
+  lessonNumber: number | null;
+  dateOverride: string | null;
+  status: ScheduleStatus;
+  substituteTeacher: string | null;
+};
+export type ScheduleConflict = { type: "CLASS" | "TEACHER" | "ROOM"; conflictingId: string; reason: string };

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
-import { getParentChildOverview,getParentChildren } from "@/services/parents/overview";
+import { getParentChildren } from "@/services/parents/overview";
+import { getParentSchedule } from "@/services/schedule";
+import { ScheduleTimeline } from "@/components/schedule/schedule-timeline";
 export const metadata: Metadata={title:"Баланың кестесі"};
-export default async function ParentSchedulePage(){const {children}=await getParentChildren();const child=children.find(c=>c.status==="APPROVED");const data=child?await getParentChildOverview(child.student.userId):{overview:null};return <><div className="demo-heading"><div><h1>Баланың сабақ кестесі</h1><p>{child?.student.firstName??"Approved бала таңдалмаған"}</p></div><div className="demo-date">ДЕМО ДЕРЕК</div></div>{data.overview?<section className="demo-panel">{data.overview.schedule.slice(0,6).map(lesson=><div className="schedule-row" key={lesson.id}><time>{lesson.startsAt}</time><i/><span><b>{lesson.subject}</b><small>{lesson.teacher}</small></span><small>{lesson.room}</small></div>)}</section>:<p className="studio-empty">Approved бала жоқ.</p>}</>;}
+export default async function ParentSchedulePage(){const {children}=await getParentChildren();const child=children.find(c=>c.status==="APPROVED");const canonical=child?await getParentSchedule(child.student.userId):{entries:[],source:"demo" as const};return <><div className="demo-heading"><div><h1>Баланың сабақ кестесі</h1><p>{child?.student.firstName??"Approved бала таңдалмаған"}</p></div><div className="demo-date">{canonical.source === "demo" ? "ДЕМО ДЕРЕК" : "SUPABASE"}</div></div>{child?<ScheduleTimeline entries={canonical.entries}/>:<p className="studio-empty">Approved бала жоқ.</p>}</>;}
