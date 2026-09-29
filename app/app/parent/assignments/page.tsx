@@ -1,0 +1,4 @@
+import type { Metadata } from "next";
+import { getParentChildOverview,getParentChildren } from "@/services/parents/overview";
+export const metadata: Metadata={title:"Баланың тапсырмалары"};
+export default async function ParentAssignmentsPage(){const {children}=await getParentChildren();const child=children.find(c=>c.status==="APPROVED");const data=child?await getParentChildOverview(child.student.userId):{overview:null};return <><div className="demo-heading"><div><h1>Үй тапсырмалары</h1><p>{child?.student.firstName??"Approved бала таңдалмаған"}</p></div><div className="demo-date">ДЕМО ДЕРЕК</div></div>{data.overview?<section className="assignment-list">{data.overview.assignments.map(a=><article className="assignment-card" key={a.id}><span className="assignment-status status-pending">{a.status}</span><b>{a.title}</b><small>{a.subject}</small></article>)}</section>:<p className="studio-empty">Approved бала жоқ.</p>}</>;}

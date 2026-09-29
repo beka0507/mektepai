@@ -1,0 +1,4 @@
+import type { Metadata } from "next";
+import { getParentChildOverview,getParentChildren } from "@/services/parents/overview";
+export const metadata: Metadata={title:"Баланың қатысуы"};
+export default async function ParentAttendancePage(){const {children}=await getParentChildren();const child=children.find(c=>c.status==="APPROVED");const data=child?await getParentChildOverview(child.student.userId):{overview:null};return <><div className="demo-heading"><div><h1>Қатысу</h1><p>{child?.student.firstName??"Approved бала таңдалмаған"}</p></div><div className="demo-date">ДЕМО ДЕРЕК</div></div>{data.overview?<section className="demo-panel">{data.overview.attendance.map(a=><div className="schedule-row" key={a.id}><time>{a.date}</time><i className={`attendance-dot status-${a.status.toLowerCase()}`}/><span><b>{a.subject}</b><small>{a.status}</small></span><small>{a.note??""}</small></div>)}</section>:<p className="studio-empty">Approved бала жоқ.</p>}</>;}
