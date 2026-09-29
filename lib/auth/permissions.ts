@@ -14,6 +14,14 @@ export const permissions: Record<string, readonly UserRole[]> = {
   manageEmergencyMode: ["DEPUTY", "DIRECTOR"],
   approveParentLink: ["DEPUTY", "DIRECTOR"],
   viewAuditLogs: ["DIRECTOR"],
+  manageSchoolSetup: ["DIRECTOR"],
+  manageAdminAccounts: ["DIRECTOR"],
+  managePermissions: ["DIRECTOR"],
+  manageTeachers: ["DEPUTY", "DIRECTOR"],
+  manageStudents: ["DEPUTY", "DIRECTOR"],
+  manageClasses: ["DEPUTY", "DIRECTOR"],
+  manageEvents: ["DEPUTY", "DIRECTOR"],
+  manageAnnouncements: ["DEPUTY", "DIRECTOR"],
 };
 
 export type Permission = keyof typeof permissions;
