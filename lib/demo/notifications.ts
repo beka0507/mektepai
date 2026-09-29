@@ -1,0 +1,8 @@
+import type { Notification } from "@/types/notification";
+export const DEMO_NOTIFICATIONS: Notification[] = [
+  { id:"n-1", category:"study", type:"grade_published", title:"Жаңа баға қойылды", message:"Информатикадан бағасыңыз: 95%.", sourceType:"grade", sourceId:"g-4", priority:"normal", readAt:null, actionUrl:"/app/student/grades", createdAt:"2026-09-25T10:00:00+05:00", expiresAt:null },
+  { id:"n-2", category:"study", type:"assignment_published", title:"Жаңа тапсырма", message:"Математика тапсырмасы жұмаға дейін.", sourceType:"assignment", sourceId:"a-math-1", priority:"normal", readAt:null, actionUrl:"/app/student/assignments/a-math-1", createdAt:"2026-09-24T14:00:00+05:00", expiresAt:null },
+  { id:"n-3", category:"school", type:"school_announcement", title:"Ата-аналар жиналысы", message:"30 қыркүйек · Акт залы.", sourceType:"announcement", sourceId:"announcement-1", priority:"high", readAt:"2026-09-22T09:00:00+05:00", actionUrl:"/app/parent/notifications", createdAt:"2026-09-22T09:00:00+05:00", expiresAt:null },
+  { id:"n-4", category:"urgent", type:"emergency_alert", title:"Emergency Mode demo", message:"Бұл preview alert. Нақты шұғыл ақпарат емес.", sourceType:"emergency", sourceId:"emergency-1", priority:"critical", readAt:null, actionUrl:"/app/notifications", createdAt:"2026-09-26T08:00:00+05:00", expiresAt:null },
+  { id:"n-5", category:"study", type:"attendance_recorded", title:"Қатысу жаңартылды", message:"Тарих сабағында қатысу статусы тіркелді.", sourceType:"attendance", sourceId:"att-6", priority:"normal", readAt:null, actionUrl:"/app/student/attendance", createdAt:"2026-09-24T12:00:00+05:00", expiresAt:null },
+];

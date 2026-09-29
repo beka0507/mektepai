@@ -14,7 +14,7 @@ export const links = [
   ["Прогресс", "/app/student/progress", ChartNoAxesCombined],
   ["Жетістіктер", "/app/student/achievements", Medal],
   ["Мектеп картасы", "/app/map", Map],
-  ["Хабарламалар", "/app/notifications", Bell],
+  ["Хабарламалар", "/app/student/notifications", Bell],
 ] as const;
 
 export function AppSidebar({ schoolName, className, fullName }: { schoolName: string; className: string | null; fullName: string }) {
