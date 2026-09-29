@@ -1,0 +1,7 @@
+import { DEMO_ASSIGNMENTS, DEMO_ATTENDANCE, DEMO_GRADES } from "@/lib/demo/student";
+import type { AcademicAssignment, AcademicAttendance, AcademicGrade, AcademicSubmission } from "@/types/academic";
+
+export const DEMO_ACADEMIC_ASSIGNMENTS: AcademicAssignment[] = DEMO_ASSIGNMENTS.map((item) => ({ ...item, instructions: item.description, maxScore: 100, status: "published", teacher: "Дана Қасымова", className: "8А" }));
+export const DEMO_SUBMISSIONS: AcademicSubmission[] = DEMO_ACADEMIC_ASSIGNMENTS.map((assignment, index) => ({ id: `submission-${index}`, assignmentId: assignment.id, studentId: "demo-student", studentName: "Ерасыл Тұрсынов", content: index === 2 ? "Python практикумының жауабы" : "", submittedAt: index === 2 ? "2026-09-22T12:00:00+05:00" : null, status: index === 2 ? "reviewed" : "not_submitted", score: assignment.grade, feedback: index === 2 ? "Жақсы орындалған." : null, gradedAt: index === 2 ? "2026-09-23T12:00:00+05:00" : null }));
+export const DEMO_ACADEMIC_GRADES: AcademicGrade[] = DEMO_GRADES.map((grade) => ({ ...grade, maxScore: 100, assignmentId: grade.type === "REGULAR" ? null : "a-inf-1", gradeType: grade.type === "BJB" ? "БЖБ" : grade.type === "TJB" ? "ТЖБ" : "daily" }));
+export const DEMO_ACADEMIC_ATTENDANCE: AcademicAttendance[] = DEMO_ATTENDANCE.map((item) => ({ ...item, classId: "class-8a", recordedBy: "demo-teacher", reason: item.note, lessonId: null }));
