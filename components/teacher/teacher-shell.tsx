@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BookOpenCheck, CalendarDays, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, Sparkles, UsersRound } from "lucide-react";
+import { Bell, BookOpenCheck, CalendarDays, ClipboardCheck, FileText, Files, GraduationCap, LayoutDashboard, Sparkles, UsersRound } from "lucide-react";
 
-const teacherLinks = [["Басты бет", "/app/teacher", LayoutDashboard], ["Сыныптарым", "/app/teacher/classes", UsersRound], ["Сабақтар", "/app/teacher/lessons", CalendarDays], ["Тапсырмалар", "/app/teacher/assignments", ClipboardCheck], ["Қатысу", "/app/teacher/attendance", GraduationCap], ["Материалдар", "/app/teacher/materials", FileText], ["Менің сыныбым", "/app/teacher/my-class", BookOpenCheck], ["Хабарламалар", "/app/teacher/notifications", Bell], ["Teacher Studio", "/app/ai/studio", Sparkles]] as const;
+const teacherLinks = [["Басты бет", "/app/teacher", LayoutDashboard], ["Сыныптарым", "/app/teacher/classes", UsersRound], ["Сабақтар", "/app/teacher/lessons", CalendarDays], ["Тапсырмалар", "/app/teacher/assignments", ClipboardCheck], ["Қатысу", "/app/teacher/attendance", GraduationCap], ["Материалдар", "/app/teacher/materials", FileText], ["Knowledge Base", "/app/teacher/knowledge-base", Files], ["Менің сыныбым", "/app/teacher/my-class", BookOpenCheck], ["Хабарламалар", "/app/teacher/notifications", Bell], ["Teacher Studio", "/app/ai/studio", Sparkles]] as const;
 
 export function TeacherSidebar({ name }: { name: string }) {
   const path = usePathname();

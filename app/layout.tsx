@@ -9,6 +9,7 @@ import "./globals.css";
 import "./student-ui-import.css";
 import "./teacher-ui-import.css";
 import "./notification-ui-import.css";
+import "./knowledge-base-ui.css";
 
 export const metadata: Metadata = {
   title: { default: "MektepAI.kz — Мектептің интеллектуалды цифрлық ортасы", template: "%s | MektepAI" },
