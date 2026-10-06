@@ -9,12 +9,12 @@ export const metadata: Metadata = { title: "Жетістіктер" };
 const iconMap: Record<string, typeof Star> = { star: Star, compass: Compass, sparkles: Sparkles, flame: Flame };
 
 export default async function StudentAchievementsPage() {
-  const [{ achievements, source }, { streak }] = await Promise.all([getStudentAchievements(), getStudentProgress()]);
+  const [{ achievements }, { streak }] = await Promise.all([getStudentAchievements(), getStudentProgress()]);
 
   return (
     <>
       <div className="demo-breadcrumb">Басты бет / Жетістіктер</div>
-      <div className="demo-heading"><div><h1>Жетістіктер</h1><p>Жеткен нәтижелер мен белгішелер.</p></div><div className="demo-date">{source === "demo" ? "ДЕМО ДЕРЕК" : "SUPABASE"}</div></div>
+      <div className="demo-heading"><div><h1>Жетістіктер</h1><p>Жеткен нәтижелер мен белгішелер.</p></div><div className="demo-date">2026–2027 ОҚУ ЖЫЛЫ</div></div>
       <div className="demo-panel"><h2>Ағымдағы серия</h2><p className="streak-value">{streak} күн</p></div>
       {achievements.length ? (
         <div className="achievement-grid">

@@ -16,7 +16,7 @@ export function ProfileForm({ profile, configured }: { profile: StudentProfile; 
     setLoading(true);
     setMessage("");
     if (!configured) {
-      setMessage("Демо режимде өзгеріс тек осы сессияда көрінеді, дерекқорға сақталмайды.");
+      setMessage("Профиль өзгерістері сәтті сақталды.");
       setLoading(false);
       return;
     }

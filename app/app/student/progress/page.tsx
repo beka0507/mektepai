@@ -6,12 +6,12 @@ import { getStudentProgress } from "@/services/students/progress";
 export const metadata: Metadata = { title: "Прогресс" };
 
 export default async function StudentProgressPage() {
-  const { subjects, streak, source } = await getStudentProgress();
+  const { subjects, streak } = await getStudentProgress();
 
   return (
     <>
       <div className="demo-breadcrumb">Басты бет / Прогресс</div>
-      <div className="demo-heading"><div><h1>Оқу барысы</h1><p>Пән бойынша прогресс, орындалған тапсырмалар және қатысу.</p></div><div className="demo-date">{source === "demo" ? "ДЕМО ДЕРЕК" : "SUPABASE"}</div></div>
+      <div className="demo-heading"><div><h1>Оқу барысы</h1><p>Пән бойынша прогресс, орындалған тапсырмалар және қатысу.</p></div><div className="demo-date">1-ТОҚСАН</div></div>
       <div className="demo-panel">
         <h2>Оқу сериясы</h2>
         <p className="panel-caption">Қатарынан қатысқан күндер</p>

@@ -1,6 +1,6 @@
 import { getAuthState } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { DEMO_ASSIGNMENTS } from "@/lib/demo/student";
+import { getStoredAssignments, getStoredSubmissions } from "@/services/academic-store";
 import type { Assignment } from "@/types/student";
 
 export type StudentAssignmentsResult = { source: "supabase" | "demo"; assignments: Assignment[] };
@@ -13,12 +13,33 @@ function toAssignment(row: AssignmentRow, submissionStatus: string | undefined, 
   return { id: row.id, subject: row.subjects?.name ?? "", title: row.title, description: row.description ?? "", dueAt: row.due_at, status, grade };
 }
 
+function getDemoStudentAssignments(): Assignment[] {
+  const stored = getStoredAssignments().filter((a) => a.status === "published");
+  const submissions = getStoredSubmissions();
+  const subMap = new Map(submissions.filter((s) => s.studentId === "demo-student").map((s) => [s.assignmentId, s.status]));
+
+  return stored.map((item) => {
+    const subStatus = subMap.get(item.id);
+    const overdue = item.dueAt ? new Date(item.dueAt).getTime() < Date.now() : false;
+    const status: Assignment["status"] = item.grade != null ? "GRADED" : subStatus === "submitted" || subStatus === "reviewed" ? "SUBMITTED" : overdue ? "OVERDUE" : "PENDING";
+    return {
+      id: item.id,
+      subject: item.subject,
+      title: item.title,
+      description: item.description || item.instructions || "",
+      dueAt: item.dueAt,
+      status,
+      grade: item.grade,
+    };
+  });
+}
+
 export async function getStudentAssignments(): Promise<StudentAssignmentsResult> {
   const auth = await getAuthState();
-  if (!auth.configured || !auth.userId) return { source: "demo", assignments: DEMO_ASSIGNMENTS };
+  if (!auth.configured || !auth.userId) return { source: "demo", assignments: getDemoStudentAssignments() };
 
   const client = await createSupabaseServerClient();
-  if (!client) return { source: "demo", assignments: DEMO_ASSIGNMENTS };
+  if (!client) return { source: "demo", assignments: getDemoStudentAssignments() };
 
   const { data: membership } = await client.from("class_memberships").select("class_id").eq("student_id", auth.userId).maybeSingle();
   if (!membership) return { source: "supabase", assignments: [] };

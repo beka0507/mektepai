@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Bell, BookOpenCheck, CalendarDays, ChartNoAxesCombined, ClipboardCheck, Compass, Map, Medal, Sparkles } from "lucide-react";
 
 export const links = [
-  ["Басты бет", "/app", Compass],
+  ["Басты бет", "/app/student", Compass],
   ["AI көмекші", "/app/ai/assistant", Sparkles],
   ["Оқу көмекшісі", "/app/ai/tutor", BookOpenCheck],
   ["Сабақ кестесі", "/app/student/schedule", CalendarDays],
@@ -31,7 +31,7 @@ export function AppSidebar({ schoolName, className, fullName }: { schoolName: st
       <nav className="demo-nav">
         {links.map(([label, path, Icon]) => <Link key={path} href={path} aria-current={pathname === path ? "page" : undefined}><Icon />{label}</Link>)}
       </nav>
-      <Link className="demo-user" href="/app/student">
+      <Link className="demo-user" href="/app/student/profile">
         <span className="user-avatar">{fullName.trim().charAt(0) || "?"}</span>
         <span><b>{fullName}</b><small>Профильді көру</small></span>
       </Link>

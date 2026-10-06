@@ -1,16 +1,27 @@
 import { getAuthState } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { DEMO_ATTENDANCE } from "@/lib/demo/student";
+import { getStoredAttendance } from "@/services/academic-store";
 import type { AttendanceRecord, AttendanceStatus } from "@/types/student";
 
 export type StudentAttendanceResult = { source: "supabase" | "demo"; records: AttendanceRecord[] };
 
+function getDemoStudentAttendance(): AttendanceRecord[] {
+  const stored = getStoredAttendance();
+  return stored.map((r) => ({
+    id: r.id,
+    date: r.date,
+    subject: r.subject || "Информатика",
+    status: (r.status === "LATE" ? "PRESENT" : r.status) as AttendanceStatus,
+    note: r.reason ?? r.note ?? null,
+  }));
+}
+
 export async function getStudentAttendance(): Promise<StudentAttendanceResult> {
   const auth = await getAuthState();
-  if (!auth.configured || !auth.userId) return { source: "demo", records: DEMO_ATTENDANCE };
+  if (!auth.configured || !auth.userId) return { source: "demo", records: getDemoStudentAttendance() };
 
   const client = await createSupabaseServerClient();
-  if (!client) return { source: "demo", records: DEMO_ATTENDANCE };
+  if (!client) return { source: "demo", records: getDemoStudentAttendance() };
 
   const { data } = await client
     .from("attendance")

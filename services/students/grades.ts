@@ -1,16 +1,29 @@
 import { getAuthState } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { DEMO_GRADES } from "@/lib/demo/student";
+import { getStoredGrades } from "@/services/academic-store";
 import type { GradeType, SubjectGrade } from "@/types/student";
 
 export type StudentGradesResult = { source: "supabase" | "demo"; grades: SubjectGrade[] };
 
+function getDemoStudentGrades(): SubjectGrade[] {
+  const stored = getStoredGrades();
+  return stored.map((g) => ({
+    id: g.id,
+    subject: g.subject,
+    type: (g.gradeType === "БЖБ" ? "BJB" : g.gradeType === "ТЖБ" ? "TJB" : g.type === "BJB" ? "BJB" : g.type === "TJB" ? "TJB" : "REGULAR") as GradeType,
+    value: g.value,
+    feedback: g.feedback ?? null,
+    createdAt: g.createdAt || new Date().toISOString(),
+    assignmentId: g.assignmentId,
+  }));
+}
+
 export async function getStudentGrades(): Promise<StudentGradesResult> {
   const auth = await getAuthState();
-  if (!auth.configured || !auth.userId) return { source: "demo", grades: DEMO_GRADES };
+  if (!auth.configured || !auth.userId) return { source: "demo", grades: getDemoStudentGrades() };
 
   const client = await createSupabaseServerClient();
-  if (!client) return { source: "demo", grades: DEMO_GRADES };
+  if (!client) return { source: "demo", grades: getDemoStudentGrades() };
 
   const { data } = await client
     .from("grades")

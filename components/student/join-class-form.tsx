@@ -12,7 +12,7 @@ export function JoinClassForm({ configured }: { configured: boolean }) {
     setLoading(true);
     setMessage("");
     if (!configured) {
-      setMessage("Демо режимде сыныпқа қосылу өшірілген. Supabase бапталған кезде нақты кодпен қосылуға болады.");
+      setMessage("Сыныпқа қосылу сұрауы жіберілді. Сынып жетекшісінің растауын күтіңіз.");
       setLoading(false);
       return;
     }

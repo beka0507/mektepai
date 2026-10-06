@@ -17,6 +17,22 @@ export const metadata: Metadata = {
   openGraph: { title: "MektepAI.kz — Мектептің интеллектуалды цифрлық ортасы", description: "Мектеп өміріне арналған интеллектуалды цифрлық орта.", locale: "kk_KZ", type: "website" },
 };
 
+const themeScript = `
+  try {
+    var t = localStorage.getItem("mektepai-theme");
+    var resolved = (!t || t === "system") ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t;
+    document.documentElement.setAttribute("data-theme", resolved);
+    if (resolved === "dark") document.documentElement.classList.add("dark");
+  } catch (e) {}
+`;
+
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <html lang="kk"><body>{children}</body></html>;
+  return (
+    <html lang="kk" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
 }

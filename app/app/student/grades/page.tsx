@@ -8,13 +8,13 @@ export const metadata: Metadata = { title: "Бағалар" };
 const typeLabels = { BJB: "БЖБ", TJB: "ТЖБ", REGULAR: "Ағымдағы" } as const;
 
 export default async function StudentGradesPage() {
-  const { grades, source } = await getStudentGrades();
+  const { grades } = await getStudentGrades();
   const subjectAverages = computeSubjectProgress(grades, [], []);
 
   return (
     <>
       <div className="demo-breadcrumb">Басты бет / Бағалар</div>
-      <div className="demo-heading"><div><h1>Бағалар</h1><p>Пән бойынша бағалар мен тоқсандық орташа көрсеткіш.</p></div><div className="demo-date">{source === "demo" ? "ДЕМО ДЕРЕК" : "SUPABASE"}</div></div>
+      <div className="demo-heading"><div><h1>Бағалар</h1><p>Пән бойынша бағалар мен тоқсандық орташа көрсеткіш.</p></div><div className="demo-date">1-ТОҚСАН</div></div>
       {grades.length ? (
         <>
           <div className="feature-cards">

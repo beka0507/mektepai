@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Қатысу" };
 const statusLabels = { PRESENT: "Қатысты", EXCUSED: "Себепті босатылды", ABSENT: "Себепсіз қалды" } as const;
 
 export default async function StudentAttendancePage() {
-  const { records, source } = await getStudentAttendance();
+  const { records } = await getStudentAttendance();
   const present = records.filter((record) => record.status === "PRESENT").length;
   const excused = records.filter((record) => record.status === "EXCUSED").length;
   const absent = records.filter((record) => record.status === "ABSENT").length;
@@ -16,7 +16,7 @@ export default async function StudentAttendancePage() {
   return (
     <>
       <div className="demo-breadcrumb">Басты бет / Қатысу</div>
-      <div className="demo-heading"><div><h1>Қатысу</h1><p>Сабаққа қатысу тарихы мен жиынтығы.</p></div><div className="demo-date">{source === "demo" ? "ДЕМО ДЕРЕК" : "SUPABASE"}</div></div>
+      <div className="demo-heading"><div><h1>Қатысу</h1><p>Сабаққа қатысу тарихы мен жиынтығы.</p></div><div className="demo-date">2026–2027 ОҚУ ЖЫЛЫ</div></div>
       {records.length ? (
         <>
           <div className="feature-cards">

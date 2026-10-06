@@ -1,4 +1,39 @@
 import type { Metadata } from "next";
 import { getTeacherMyClass } from "@/services/teachers/classes";
+import { TeacherMyClassView } from "@/components/teacher/teacher-my-class-view";
+
 export const metadata: Metadata = { title: "Менің сыныбым" };
-export default async function MyClassPage() { const { data, source } = await getTeacherMyClass(); if (!data) return <p className="studio-empty">Class Teacher сыныбы тағайындалмаған.</p>; return <><div className="demo-breadcrumb">Мұғалім / Менің сыныбым</div><div className="demo-heading"><div><h1>{data.classInfo.name} сыныбы</h1><p>Class Teacher қосымша рұқсаттары · {data.classInfo.studentCount} оқушы.</p></div><div className="demo-date">{source === "demo" ? "ДЕМО ДЕРЕК" : "SUPABASE"}</div></div><div className="feature-cards"><article className="feature-card"><h3>Оқушылар</h3><p>{data.students.length} demo профиль</p></article><article className="feature-card"><h3>Қатысу</h3><p>96% осы аптада</p></article><article className="feature-card"><h3>Назар аудару</h3><p>2 оқушыға шолу қажет</p></article></div><section className="demo-panel"><h2>Оқушылар тізімі</h2>{data.students.map((student) => <div className="assignment-row" key={student.userId}><span><b>{student.firstName} {student.lastName}</b><small>{student.email}</small></span><span className="pill">Прогресс</span></div>)}</section></>; }
+
+export default async function MyClassPage() {
+  const { data } = await getTeacherMyClass();
+
+  if (!data) {
+    return (
+      <>
+        <div className="demo-breadcrumb">Мұғалім / Менің сыныбым</div>
+        <div className="demo-heading">
+          <div>
+            <h1>Менің сыныбым</h1>
+            <p>Сынып жетекшілігі кеңістігі.</p>
+          </div>
+          <div className="demo-date">2026–2027 ОҚУ ЖЫЛЫ</div>
+        </div>
+        <p className="studio-empty">Сізге сынып жетекшілігі әлі бекітілмеген.</p>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="demo-breadcrumb">Мұғалім / Менің сыныбым</div>
+      <div className="demo-heading">
+        <div>
+          <h1>{data.classInfo.name} сыныбы</h1>
+          <p>Сынып жетекшісінің кеңістігі · {data.classInfo.studentCount} оқушы.</p>
+        </div>
+        <div className="demo-date">2026–2027 ОҚУ ЖЫЛЫ</div>
+      </div>
+      <TeacherMyClassView initialData={data} />
+    </>
+  );
+}

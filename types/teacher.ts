@@ -52,4 +52,6 @@ export type MyClassData = {
   classInfo: TeacherClass;
   students: StudentProfile[];
   attendance: AttendanceRecord[];
+  parentLinkRequests?: import("@/types/operations").ParentLinkRequestItem[];
+  announcements?: import("@/services/academic-store").SchoolAnnouncement[];
 };

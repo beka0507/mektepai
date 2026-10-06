@@ -29,6 +29,7 @@ export type SubjectGrade = {
   value: number;
   feedback: string | null;
   createdAt: string;
+  assignmentId?: string | null;
 };
 
 export type AttendanceStatus = "PRESENT" | "EXCUSED" | "ABSENT";

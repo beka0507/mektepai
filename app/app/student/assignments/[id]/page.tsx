@@ -19,7 +19,7 @@ export default async function AssignmentDetailPage({ params }: { params: Promise
   return (
     <>
       <div className="demo-breadcrumb">Басты бет / Үй тапсырмасы / {assignment.title}</div>
-      <div className="demo-heading"><div><h1>{assignment.title}</h1><p>{assignment.subject}</p></div><div className="demo-date">{source === "demo" ? "ДЕМО ДЕРЕК" : "SUPABASE"}</div></div>
+      <div className="demo-heading"><div><h1>{assignment.title}</h1><p>{assignment.subject}</p></div><div className="demo-date">{source === "demo" ? "2026–2027 ОҚУ ЖЫЛЫ" : "SUPABASE"}</div></div>
       <section className="demo-panel">
         <h2>Сипаттама</h2>
         <p className="panel-caption">{assignment.dueAt ? `Мерзімі: ${formatKzDateTime(assignment.dueAt)}` : "Мерзім белгіленбеген"}</p>

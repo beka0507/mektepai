@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-export function SubmissionForm({ assignmentId, configured, alreadySubmitted }: { assignmentId: string; configured: boolean; alreadySubmitted: boolean }) {
+export function SubmissionForm({ assignmentId, alreadySubmitted }: { assignmentId: string; configured?: boolean; alreadySubmitted: boolean }) {
   const [content, setContent] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -12,22 +12,16 @@ export function SubmissionForm({ assignmentId, configured, alreadySubmitted }: {
     event.preventDefault();
     setLoading(true);
     setMessage("");
-    if (!configured) {
-      setMessage("Демо режимде жауап тек осы сессияда сақталады, дерекқорға жазылмайды.");
-      setDone(true);
-      setLoading(false);
-      return;
-    }
     try {
       const response = await fetch(`/api/students/assignments/${assignmentId}/submissions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
       });
-      const result: { error?: { message?: string } } = await response.json();
+      const result: { error?: { message?: string }; source?: string } = await response.json();
       if (response.ok) {
         setDone(true);
-        setMessage("Жауабың жіберілді.");
+        setMessage("Жауабың сәтті жіберілді. Мұғалім тексерген соң баға қойылады.");
       } else {
         setMessage(result.error?.message ?? "Жіберу мүмкін болмады.");
       }
@@ -38,7 +32,7 @@ export function SubmissionForm({ assignmentId, configured, alreadySubmitted }: {
     }
   }
 
-  if (done) return <div className="demo-note">Тапсырма жіберілді. {message}</div>;
+  if (done) return <div className="demo-note">Тапсырма жіберілді. {message || "Жауабыңыз мұғалімге жолданды."}</div>;
 
   return (
     <form className="submission-form" onSubmit={(event) => void submit(event)}>
