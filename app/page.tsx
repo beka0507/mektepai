@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BookOpenCheck, CalendarDays, FileCheck2, GraduationCap, LockKeyhole, MessageSquareText, Sparkles, UsersRound } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { DEFAULT_SCHOOL_NAME } from "@/config/school";
 
 const features = [
   [MessageSquareText, "Мектепке арналған AI көмекші", "Кесте, ереже мен хабарландыруды сұраңыз. Жауап расталған мектеп дереккөзіне сүйенеді.", "/app/ai/assistant"],
@@ -72,22 +71,22 @@ export default function Home() {
               <span className="mini-spark"><Sparkles size={13} /></span>
               <span>
                 <b>Мектеп көмекшісі</b>
-                <small>{DEFAULT_SCHOOL_NAME} · Онлайн</small>
+                <small>Мектеп көмекшісі · Онлайн</small>
               </span>
               <span className="dots">•••</span>
             </div>
-            <div className="chat-date">БҮГІН, 24 ҚЫРКҮЙЕК</div>
+            <div className="chat-date">БҮГІН</div>
             <div className="message message-user">Ертең менде қандай сабақ бар?</div>
             <div className="assistant-message">
               <span className="assistant-avatar"><Sparkles size={13} /></span>
               <div>
                 <b>Ертеңгі сабақтарың</b>
                 <p>
-                  08:00 <strong>Математика</strong> (204-кабинет)<br />
-                  09:00 <strong>Физика</strong> (108-кабинет)<br />
-                  10:00 <strong>Информатика</strong> (305-кабинет)
+                  08:00 <strong>Математика</strong><br />
+                  09:00 <strong>Физика</strong><br />
+                  10:00 <strong>Информатика</strong>
                 </p>
-                <span className="source-chip"><FileCheck2 size={11} /> 8А сыныбының ресми кестесі</span>
+                <span className="source-chip"><FileCheck2 size={11} /> Жеке оқу кестесі</span>
               </div>
             </div>
             <div className="chat-composer">Сұрағыңды жаз... <span>↗</span></div>
@@ -95,7 +94,7 @@ export default function Home() {
           </div>
           <div className="floating-note note-schedule">
             <CalendarDays size={16} />
-            <span><b>Бүгінгі кесте</b><small>4 сабақ · келесісі 09:00</small></span>
+            <span><b>Бүгінгі кесте</b><small>Оқу кестесі · келесі сабақ</small></span>
           </div>
         </div>
       </section>
