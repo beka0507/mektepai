@@ -29,14 +29,28 @@ function getArg(name, def = "") {
   return def;
 }
 
-const email = getArg("--email", process.env.DIRECTOR_EMAIL || "director@mektep.kz");
+const email = getArg("--email", process.env.DIRECTOR_EMAIL);
 const password = getArg("--password", process.env.DIRECTOR_PASSWORD);
-const firstName = getArg("--first", process.env.DIRECTOR_FIRST_NAME || "Әлихан");
-const lastName = getArg("--last", process.env.DIRECTOR_LAST_NAME || "Бөкейханов");
-const schoolName = getArg("--school", process.env.SCHOOL_NAME || "MektepAI мектебі");
+const firstName = getArg("--first", process.env.DIRECTOR_FIRST_NAME);
+const lastName = getArg("--last", process.env.DIRECTOR_LAST_NAME);
+const schoolName = getArg("--school", process.env.SCHOOL_NAME);
 
-if (!password || password.length < 8) {
-  console.error("\n❌ ҚАТЕ: Директор құпиясөзі кемінде 8 таңбадан тұруы керек (--password '...').\n");
+if (!email || !password || !firstName || !lastName || !schoolName) {
+  console.error(`
+❌ ҚАТЕ: Директор аккаунтын қауіпсіз құру үшін барлық параметрлерді нақты көрсету қажет.
+   Жалған немесе дефолтты аккаунттарды production-ға автоматты орнатуға тыйым салынған.
+
+Қолдану үлгісі:
+  npm run bootstrap:director -- --email "director@mektep.edu.kz" --password "YourStrongPassword123!" --first "Аты" --last "Тегі" --school "№17 IT-Мектеп"
+
+Немесе орта айнымалылары арқылы:
+  DIRECTOR_EMAIL="..." DIRECTOR_PASSWORD="..." DIRECTOR_FIRST_NAME="..." DIRECTOR_LAST_NAME="..." SCHOOL_NAME="..." npm run bootstrap:director
+`);
+  process.exit(1);
+}
+
+if (password.length < 8) {
+  console.error("\n❌ ҚАТЕ: Директор құпиясөзі кемінде 8 таңбадан тұруы керек.\n");
   process.exit(1);
 }
 

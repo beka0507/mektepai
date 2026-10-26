@@ -16,16 +16,20 @@
 
 do $$
 declare
-  target_email text := 'director@mektep.kz';       -- Директор email
-  target_password text := 'Mektep2027!Secure';     -- Уақытша құпиясөз
-  target_first_name text := 'Әлихан';             -- Аты
-  target_last_name text := 'Бокейханов';           -- Тегі
-  target_school_name text := 'MektepAI мектебі';   -- Мектептің толық атауы
+  -- ТӨМЕНДЕГІ АЙНЫМАЛЫЛАРДЫ НАҚТЫ ДЕРЕКТЕРМЕН ТОЛТЫРЫҢЫЗ:
+  target_email text := 'REPLACE_WITH_DIRECTOR_EMAIL';       -- Мысалы: 'director@school17.kz'
+  target_password text := 'REPLACE_WITH_STRONG_PASSWORD';   -- Кемінде 8 таңбалы құпия кілт
+  target_first_name text := 'REPLACE_FIRST_NAME';           -- Директор аты
+  target_last_name text := 'REPLACE_LAST_NAME';             -- Директор тегі
+  target_school_name text := 'REPLACE_SCHOOL_NAME';         -- Мектеп атауы
   
   v_school_id uuid;
   v_user_id uuid;
   encrypted_pw text;
 begin
+  if target_email = 'REPLACE_WITH_DIRECTOR_EMAIL' or target_password = 'REPLACE_WITH_STRONG_PASSWORD' or length(target_password) < 8 then
+    raise exception 'ҚАТЕ: Скриптті іске қоспас бұрын target_email және target_password (кемінде 8 таңба) айнымалыларын нақты деректермен толтырыңыз!';
+  end if;
   -- 1. Мектеп жазбасын құру немесе анықтау
   select id into v_school_id from public.schools where name = target_school_name limit 1;
   if v_school_id is null then
