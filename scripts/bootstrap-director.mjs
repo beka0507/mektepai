@@ -146,3 +146,4 @@ run().catch((err) => {
   console.error("Күтпеген қате:", err);
   process.exit(1);
 });
+

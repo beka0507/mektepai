@@ -64,7 +64,7 @@ begin
   v_join_code := trim(coalesce(new.raw_user_meta_data->>'join_code', ''));
   if v_role = 'STUDENT' and v_join_code <> '' then
     select id into v_class_id from public.classes
-    where school_id = v_school_id and (join_code = v_join_code or name = v_join_code)
+    where school_id = v_school_id and (lower(join_code) = lower(v_join_code) or lower(name) = lower(v_join_code))
     limit 1;
 
     if v_class_id is not null then
@@ -96,3 +96,4 @@ create policy "users update own profile"
     and role = (select p.role from public.profiles p where p.user_id = (select auth.uid()))
     and school_id = (select p.school_id from public.profiles p where p.user_id = (select auth.uid()))
   );
+

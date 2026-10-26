@@ -100,3 +100,4 @@ begin
   raise notice 'Директор аккаунты сәтті жасалды: % (Мектеп: %, ID: %)', target_email, target_school_name, v_school_id;
 end;
 $$;
+
