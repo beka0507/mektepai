@@ -1,13 +1,15 @@
 import { getAuthState } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { LostFoundCategory, LostFoundItem, LostFoundStatus } from "@/types/ecosystem";
+import { getStoredLostFoundItems } from "@/services/ecosystem-store";
 
 export async function listLostFoundItems(
   category?: LostFoundCategory
 ): Promise<{ items: LostFoundItem[]; source: "supabase" | "demo" }> {
   const auth = await getAuthState();
   if (!auth.configured || !auth.profile) {
-    return { items: [], source: "demo" };
+    const items = getStoredLostFoundItems();
+    return { items: category ? items.filter((i) => i.category === category) : items, source: "demo" };
   }
 
   const client = await createSupabaseServerClient();

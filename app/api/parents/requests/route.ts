@@ -11,8 +11,10 @@ export async function GET() {
   const auth = await getAuthState();
   const parentId = auth.userId || "demo-parent";
 
-  if (auth.configured && auth.profile && auth.profile.role !== "PARENT") {
-    return NextResponse.json({ error: { code: "FORBIDDEN", message: "Рұқсат жоқ." } }, { status: 403 });
+  if (auth.configured) {
+    if (!auth.userId || !auth.profile || auth.profile.role !== "PARENT") {
+      return NextResponse.json({ error: { code: "FORBIDDEN", message: "Рұқсат жоқ." } }, { status: 403 });
+    }
   }
 
   const requests = getParentLinkRequests({ parentId });
@@ -25,8 +27,10 @@ export async function POST(request: Request) {
   const parentName = auth.profile ? `${auth.profile.firstName} ${auth.profile.lastName}`.trim() : "Гүлнар Омарова";
   const parentEmail = auth.profile?.email || "parent@mektep.kz";
 
-  if (auth.configured && auth.profile && auth.profile.role !== "PARENT") {
-    return NextResponse.json({ error: { code: "FORBIDDEN", message: "Бұл әрекетке тек ата-аналарға рұқсат етілген." } }, { status: 403 });
+  if (auth.configured) {
+    if (!auth.userId || !auth.profile || auth.profile.role !== "PARENT") {
+      return NextResponse.json({ error: { code: "FORBIDDEN", message: "Бұл әрекетке тек ата-аналарға рұқсат етілген." } }, { status: 403 });
+    }
   }
 
   let body: unknown;

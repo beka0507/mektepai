@@ -1,6 +1,7 @@
 import { getAuthState } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { FacilityCategory, FacilityPriority, FacilityReport, FacilityStatus } from "@/types/ecosystem";
+import { getStoredFacilityReports } from "@/services/ecosystem-store";
 
 export async function listFacilityReports(): Promise<{
   reports: FacilityReport[];
@@ -8,7 +9,7 @@ export async function listFacilityReports(): Promise<{
 }> {
   const auth = await getAuthState();
   if (!auth.configured || !auth.profile) {
-    return { reports: [], source: "demo" };
+    return { reports: getStoredFacilityReports(), source: "demo" };
   }
 
   const client = await createSupabaseServerClient();

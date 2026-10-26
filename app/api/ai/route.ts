@@ -252,7 +252,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({
       answer: `Ертеңгі сабақ кестесі:\n\n${schedule.join("\n")}`,
-      source: "2026–2027 оқу жылының сабақ кестесі · 8А сыныбы",
+      source: "2026–2027 оқу жылының сабақ кестесі",
       actions: buildActionsForIntent("SCHEDULE_QUERY", actor.role),
     });
   }
@@ -272,7 +272,7 @@ export async function POST(request: Request) {
       : "Ағымдағы оқу тапсырмалары:\n• Математика: 42-бет, № 6–8 есеп\n• Физика: қозғалысқа арналған 3 есеп\nМерзімі: 26 қыркүйек.";
     return NextResponse.json({
       answer,
-      source: actor.role === "TEACHER" ? "Мұғалімнің электронды журналы" : "8А сыныбының оқу тапсырмалары",
+      source: actor.role === "TEACHER" ? "Мұғалімнің электронды журналы" : "Оқушының тапсырмалар журналы",
       actions: buildActionsForIntent("HOMEWORK_QUERY", actor.role),
     });
   }
@@ -289,7 +289,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({
       answer: "Соңғы бағаларың:\n• Математика: 92 (5)\n• Физика: 88 (4)\n• Информатика: 95 (5)\n• Қазақ тілі: 90 (5)\n\n1-тоқсан бойынша орташа балл: 91.25. Жарайсың!",
-      source: "1-тоқсан бағалары · 8А сыныбының электронды журналы",
+      source: "1-тоқсан бағалары · мектептің электронды журналы",
       actions: buildActionsForIntent("GRADE_QUERY", actor.role),
     });
   }
@@ -309,7 +309,7 @@ export async function POST(request: Request) {
       : "Оқушы қатысуы:\n• Жалпы қатысу көрсеткіші: 96%\n• Қазан айында себепті 1 сабақтан босатылған.\n• Себепсіз қалу тіркелмеген.";
     return NextResponse.json({
       answer,
-      source: actor.role === "TEACHER" ? "8А сыныбының қатысу журналы" : "Мектеп электронды қатысу журналы",
+      source: actor.role === "TEACHER" ? "Мұғалімнің қатысу журналы" : "Мектеп электронды қатысу журналы",
       actions: buildActionsForIntent("ATTENDANCE_QUERY", actor.role),
     });
   }
@@ -326,7 +326,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({
       answer: "Апталық оқу үлгерімің:\n• Орындалған тапсырмалар: 72%\n• Сабаққа қатысу: 96%\n• Оқу белсенділігі жоғары, апталық екпін тұрақты.",
-      source: "Оқушы үлгерімі талдауы · 8А сыныбы",
+      source: "Оқушы үлгерімі талдауы · Электронды журнал",
       actions: buildActionsForIntent("PROGRESS_QUERY", actor.role),
     });
   }

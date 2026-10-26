@@ -1,11 +1,12 @@
 import { getAuthState } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { QuestType, SchoolQuest, StudentQuest, StudentQuestStatus } from "@/types/ecosystem";
+import { getStoredQuests, getStoredStudentQuests } from "@/services/ecosystem-store";
 
 export async function listSchoolQuests(): Promise<{ quests: SchoolQuest[]; source: "supabase" | "demo" }> {
   const auth = await getAuthState();
   if (!auth.configured || !auth.profile) {
-    return { quests: [], source: "demo" };
+    return { quests: getStoredQuests(), source: "demo" };
   }
 
   const client = await createSupabaseServerClient();
@@ -43,7 +44,7 @@ export async function getStudentQuests(
 ): Promise<{ studentQuests: StudentQuest[]; source: "supabase" | "demo" }> {
   const auth = await getAuthState();
   if (!auth.configured || !auth.profile || !auth.userId) {
-    return { studentQuests: [], source: "demo" };
+    return { studentQuests: getStoredStudentQuests(targetStudentId || "demo-student"), source: "demo" };
   }
 
   const studentId = targetStudentId || auth.userId;

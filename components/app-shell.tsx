@@ -2,7 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BookOpenCheck, CalendarDays, ChartNoAxesCombined, ClipboardCheck, Compass, Map, Medal, Sparkles } from "lucide-react";
+import {
+  Bell,
+  BookOpenCheck,
+  CalendarDays,
+  ChartNoAxesCombined,
+  ClipboardCheck,
+  Compass,
+  Map,
+  Medal,
+  Sparkles,
+  Users,
+} from "lucide-react";
 
 export const links = [
   ["Басты бет", "/app/student", Compass],
@@ -13,6 +24,7 @@ export const links = [
   ["Бағалар", "/app/student/grades", ChartNoAxesCombined],
   ["Прогресс", "/app/student/progress", ChartNoAxesCombined],
   ["Жетістіктер", "/app/student/achievements", Medal],
+  ["Мектеп өмірі", "/app/student/community", Users],
   ["Мектеп картасы", "/app/map", Map],
   ["Хабарламалар", "/app/student/notifications", Bell],
 ] as const;

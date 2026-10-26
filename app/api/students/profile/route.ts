@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthState } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { DEMO_STUDENT_PROFILE } from "@/lib/demo/student";
 
 const schema = z.object({
   firstName: z.string().trim().min(1).max(80),
@@ -12,12 +13,6 @@ const schema = z.object({
 
 export async function PATCH(request: Request) {
   const auth = await getAuthState();
-  if (!auth.configured) {
-    return NextResponse.json({ error: { code: "DEMO_MODE", message: "Supabase бапталмаған, бұл әрекет demo режимінде дерекқорға сақталмайды." } }, { status: 501 });
-  }
-  if (!auth.userId || !auth.profile || auth.profile.role !== "STUDENT") {
-    return NextResponse.json({ error: { code: "FORBIDDEN", message: "Бұл әрекетке рұқсат жоқ." } }, { status: 403 });
-  }
 
   let body: unknown;
   try {
@@ -30,8 +25,26 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Деректерді тексеріңіз." } }, { status: 400 });
   }
 
+  if (!auth.configured) {
+    DEMO_STUDENT_PROFILE.firstName = parsed.data.firstName;
+    DEMO_STUDENT_PROFILE.lastName = parsed.data.lastName;
+    DEMO_STUDENT_PROFILE.phone = parsed.data.phone ?? null;
+    DEMO_STUDENT_PROFILE.birthDate = parsed.data.birthDate ?? null;
+    return NextResponse.json({ ok: true });
+  }
+
+  if (!auth.userId || !auth.profile || auth.profile.role !== "STUDENT") {
+    return NextResponse.json({ error: { code: "FORBIDDEN", message: "Бұл әрекетке рұқсат жоқ." } }, { status: 403 });
+  }
+
   const client = await createSupabaseServerClient();
-  if (!client) return NextResponse.json({ error: { code: "DEMO_MODE", message: "Supabase бапталмаған." } }, { status: 501 });
+  if (!client) {
+    DEMO_STUDENT_PROFILE.firstName = parsed.data.firstName;
+    DEMO_STUDENT_PROFILE.lastName = parsed.data.lastName;
+    DEMO_STUDENT_PROFILE.phone = parsed.data.phone ?? null;
+    DEMO_STUDENT_PROFILE.birthDate = parsed.data.birthDate ?? null;
+    return NextResponse.json({ ok: true });
+  }
 
   const { error } = await client.rpc("update_own_profile", {
     p_first_name: parsed.data.firstName,

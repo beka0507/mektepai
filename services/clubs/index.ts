@@ -1,11 +1,15 @@
 import { getAuthState } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Club, ClubMembership } from "@/types/ecosystem";
+import {
+  getStoredClubMemberships,
+  getStoredClubs,
+} from "@/services/ecosystem-store";
 
 export async function getSchoolClubs(): Promise<{ clubs: Club[]; source: "supabase" | "demo" }> {
   const auth = await getAuthState();
   if (!auth.configured || !auth.profile) {
-    return { clubs: [], source: "demo" };
+    return { clubs: getStoredClubs(), source: "demo" };
   }
 
   const client = await createSupabaseServerClient();
@@ -145,7 +149,7 @@ export async function getStudentClubMemberships(
 ): Promise<{ memberships: ClubMembership[]; source: "supabase" | "demo" }> {
   const auth = await getAuthState();
   if (!auth.configured || !auth.profile || !auth.userId) {
-    return { memberships: [], source: "demo" };
+    return { memberships: getStoredClubMemberships(targetStudentId || "demo-student"), source: "demo" };
   }
 
   const studentId = targetStudentId || auth.userId;

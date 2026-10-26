@@ -7,13 +7,15 @@ import type {
   ExchangeType,
   SchoolExchangeItem,
 } from "@/types/ecosystem";
+import { getStoredExchangeItems } from "@/services/ecosystem-store";
 
 export async function listExchangeItems(
   category?: ExchangeCategory
 ): Promise<{ items: SchoolExchangeItem[]; source: "supabase" | "demo" }> {
   const auth = await getAuthState();
   if (!auth.configured || !auth.profile) {
-    return { items: [], source: "demo" };
+    const items = getStoredExchangeItems();
+    return { items: category ? items.filter((i) => i.category === category) : items, source: "demo" };
   }
 
   const client = await createSupabaseServerClient();

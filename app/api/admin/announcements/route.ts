@@ -43,8 +43,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await getAuthState();
 
-  if (auth.configured && auth.userId) {
-    if (!auth.profile || (auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY")) {
+  if (auth.configured) {
+    if (!auth.userId || !auth.profile || (auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY")) {
       return NextResponse.json(
         { error: { code: "FORBIDDEN", message: "Хабарландыру жариялау тек мектеп әкімшілігіне (директор, орынбасар) рұқсат етілген." } },
         { status: 403 }

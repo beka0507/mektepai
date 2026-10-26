@@ -14,7 +14,7 @@ export default async function ParentGradesPage() {
       <div className="demo-heading">
         <div>
           <h1>Бағалар журналы</h1>
-          <p>{child ? `${child.student.firstName} ${child.student.lastName} · ${child.student.className ?? "8А"} сыныбы` : "Мақұлданған бала таңдалмаған"}</p>
+          <p>{child ? `${child.student.firstName} ${child.student.lastName}${child.student.className ? ` · ${child.student.className} сыныбы` : ""}` : "Мақұлданған оқушы таңдалмаған"}</p>
         </div>
         <div className="demo-date">1-ТОҚСАН</div>
       </div>

@@ -27,8 +27,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const { score, feedback } = parsed.data;
 
-  if (auth.configured && auth.userId) {
-    if (!auth.profile || (auth.profile.role !== "TEACHER" && auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY")) {
+  if (auth.configured) {
+    if (!auth.userId || !auth.profile || (auth.profile.role !== "TEACHER" && auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY")) {
       return NextResponse.json({ error: { code: "FORBIDDEN", message: "Тексеруге тек мұғалімдердің рұқсаты бар." } }, { status: 403 });
     }
 

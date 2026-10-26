@@ -14,7 +14,7 @@ export default async function ParentAssignmentsPage() {
       <div className="demo-heading">
         <div>
           <h1>Үй тапсырмалары</h1>
-          <p>{child ? `${child.student.firstName} ${child.student.lastName} · 8А сыныбы` : "Мақұлданған бала таңдалмаған"}</p>
+          <p>{child ? `${child.student.firstName} ${child.student.lastName}${child.student.className ? ` · ${child.student.className} сыныбы` : ""}` : "Мақұлданған оқушы таңдалмаған"}</p>
         </div>
         <div className="demo-date">2026–2027 ОҚУ ЖЫЛЫ</div>
       </div>

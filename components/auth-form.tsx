@@ -3,9 +3,21 @@
 import { useState, type FormEvent } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-export function AuthForm({ nextPath = "/app", mode = "login" }: { nextPath?: string; mode?: "login" | "signup" | "recovery" }) {
+export function AuthForm({
+  nextPath = "/app",
+  mode = "login",
+}: {
+  nextPath?: string;
+  mode?: "login" | "signup" | "recovery";
+}) {
+  const [currentMode, setCurrentMode] = useState<"login" | "signup" | "recovery">(mode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [role, setRole] = useState<"STUDENT" | "TEACHER" | "PARENT">("STUDENT");
+  const [joinCode, setJoinCode] = useState("");
+  const [subject, setSubject] = useState("");
+  const [childInfo, setChildInfo] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -15,12 +27,191 @@ export function AuthForm({ nextPath = "/app", mode = "login" }: { nextPath?: str
     if (!client) return;
     setLoading(true);
     setMessage("");
-    const result = mode === "signup" ? await client.auth.signUp({ email, password }) : mode === "recovery" ? await client.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` }) : await client.auth.signInWithPassword({ email, password });
-    if (result.error) setMessage("Сұрауды орындау мүмкін болмады. Деректерді тексеріңіз.");
-    else if (mode === "login") window.location.assign(nextPath);
-    else setMessage(mode === "signup" ? "Поштаңызды тексеріп, аккаунтты растаңыз." : "Қалпына келтіру сілтемесі поштаға жіберілді.");
-    setLoading(false);
+
+    try {
+      if (currentMode === "signup") {
+        const metadata: Record<string, string> = {
+          full_name: fullName,
+          role,
+        };
+        if (role === "STUDENT" && joinCode) metadata.join_code = joinCode;
+        if (role === "TEACHER" && subject) metadata.subject = subject;
+        if (role === "PARENT" && childInfo) metadata.child_info = childInfo;
+
+        const result = await client.auth.signUp({
+          email,
+          password,
+          options: {
+            data: metadata,
+          },
+        });
+        if (result.error) {
+          setMessage(result.error.message || "Тіркелу кезінде қате орын алды. Деректерді тексеріңіз.");
+        } else {
+          setMessage("Тіркелу сұранысы қабылданды! Поштаңызды тексеріп, аккаунтты растаңыз.");
+        }
+      } else if (currentMode === "recovery") {
+        const result = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (result.error) {
+          setMessage(result.error.message || "Қалпына келтіру хатын жіберу мүмкін болмады.");
+        } else {
+          setMessage("Құпиясөзді қалпына келтіру сілтемесі поштаңызға жіберілді.");
+        }
+      } else {
+        const result = await client.auth.signInWithPassword({ email, password });
+        if (result.error) {
+          setMessage("Кіру мүмкін болмады. Email немесе құпиясөз қате.");
+        } else {
+          window.location.assign(nextPath);
+        }
+      }
+    } catch {
+      setMessage("Күтпеген қате орын алды. Қайталап көріңіз.");
+    } finally {
+      setLoading(false);
+    }
   }
 
-  return <form className="auth-form" onSubmit={(event) => void submit(event)}><label>Email<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>{mode !== "recovery" && <label>Құпиясөз<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} required /></label>}<button className="button button-blue" type="submit" disabled={loading}>{loading ? "Орындалуда..." : mode === "login" ? "Кіру" : mode === "signup" ? "Тіркелу" : "Сілтемені жіберу"}</button>{message && <p role="alert">{message}</p>}</form>;
+  return (
+    <form className="auth-form" onSubmit={(event) => void submit(event)}>
+      {currentMode === "signup" && (
+        <>
+          <label>
+            Аты-жөніңіз (Толық)
+            <input
+              type="text"
+              autoComplete="name"
+              placeholder="Мысалы: Асан Серікұлы"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+            />
+          </label>
+
+          <label>
+            Платформадағы рөліңіз
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value as "STUDENT" | "TEACHER" | "PARENT")}
+              style={{
+                width: "100%",
+                padding: "8px 12px",
+                borderRadius: "6px",
+                border: "1px solid var(--border, #c3d4d7)",
+                background: "var(--card, #ffffff)",
+                fontSize: "13px",
+                marginBottom: "12px",
+              }}
+            >
+              <option value="STUDENT">Оқушы (Сынып коды арқылы)</option>
+              <option value="TEACHER">Мұғалім (Пән бойынша өтінім)</option>
+              <option value="PARENT">Ата-ана (Балаға байланысу)</option>
+            </select>
+          </label>
+
+          {role === "STUDENT" && (
+            <label>
+              Сыныптың шақыру коды (Join Code)
+              <input
+                type="text"
+                placeholder="Мысалы: 8A-2026 немесе мұғалім берген код"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value)}
+              />
+            </label>
+          )}
+
+          {role === "TEACHER" && (
+            <label>
+              Оқытатын негізгі пәніңіз
+              <input
+                type="text"
+                placeholder="Мысалы: Информатика, Математика, Физика"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+              />
+            </label>
+          )}
+
+          {role === "PARENT" && (
+            <label>
+              Баланың аты-жөні немесе коды
+              <input
+                type="text"
+                placeholder="Мысалы: Асанов Арман (8А сыныбы)"
+                value={childInfo}
+                onChange={(e) => setChildInfo(e.target.value)}
+              />
+            </label>
+          )}
+        </>
+      )}
+
+      <label>
+        Email
+        <input
+          type="email"
+          autoComplete="email"
+          placeholder="user@mektep.kz"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+        />
+      </label>
+
+      {currentMode !== "recovery" && (
+        <label>
+          Құпиясөз
+          <input
+            type="password"
+            autoComplete={currentMode === "signup" ? "new-password" : "current-password"}
+            minLength={8}
+            placeholder="Кемінде 8 таңба"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
+        </label>
+      )}
+
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "4px 0 12px", fontSize: "12px" }}>
+        {currentMode === "login" && (
+          <button
+            type="button"
+            onClick={() => { setCurrentMode("recovery"); setMessage(""); }}
+            style={{ background: "none", border: "none", color: "#246b78", cursor: "pointer", padding: 0, textDecoration: "underline" }}
+          >
+            Құпиясөзді ұмыттыңыз ба?
+          </button>
+        )}
+        {currentMode === "recovery" && (
+          <button
+            type="button"
+            onClick={() => { setCurrentMode("login"); setMessage(""); }}
+            style={{ background: "none", border: "none", color: "#246b78", cursor: "pointer", padding: 0, textDecoration: "underline" }}
+          >
+            ← Кіруге оралу
+          </button>
+        )}
+      </div>
+
+      <button className="button button-blue" type="submit" disabled={loading} style={{ width: "100%", minHeight: "38px" }}>
+        {loading
+          ? "Орындалуда..."
+          : currentMode === "login"
+          ? "Кіру"
+          : currentMode === "signup"
+          ? "Тіркелуге өтінім беру"
+          : "Қалпына келтіру сілтемесін жіберу"}
+      </button>
+
+      {message && (
+        <p role="alert" style={{ marginTop: "12px", fontSize: "12px", color: message.includes("жіберілді") || message.includes("қабылданды") ? "#15803d" : "#b91c1c" }}>
+          {message}
+        </p>
+      )}
+    </form>
+  );
 }

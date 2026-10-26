@@ -560,7 +560,7 @@ export function submitParentLinkRequest(input: {
   }
 
   const schoolClass = state.classes.find((c) => c.id === member.classId);
-  const className = schoolClass?.name ?? "8А";
+  const className = schoolClass?.name ?? "Тағайындалмаған";
 
   const existing = state.parentLinkRequests.find(
     (r) => r.parentId === input.parentId && r.studentId === member.studentId && r.status === "PENDING"

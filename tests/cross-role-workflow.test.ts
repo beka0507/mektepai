@@ -17,7 +17,7 @@ describe("Cross-Role Data Workflow (End-to-End)", () => {
       subject: "Информатика",
       className: "8А",
       description: "if-elif-else конструкцияларын пайдаланып, 3 есепті шығару.",
-      dueAt: "2026-10-15T18:00:00+05:00",
+      dueAt: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
       teacher: "Дана Қасымова",
       status: "published",
       grade: null,

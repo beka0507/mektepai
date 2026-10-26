@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { StudentProfile } from "@/types/student";
 
-export function ProfileForm({ profile, configured }: { profile: StudentProfile; configured: boolean }) {
+export function ProfileForm({ profile }: { profile: StudentProfile; configured?: boolean }) {
   const [firstName, setFirstName] = useState(profile.firstName);
   const [lastName, setLastName] = useState(profile.lastName);
   const [phone, setPhone] = useState(profile.phone ?? "");
@@ -15,11 +15,6 @@ export function ProfileForm({ profile, configured }: { profile: StudentProfile; 
     event.preventDefault();
     setLoading(true);
     setMessage("");
-    if (!configured) {
-      setMessage("Профиль өзгерістері сәтті сақталды.");
-      setLoading(false);
-      return;
-    }
     try {
       const response = await fetch("/api/students/profile", {
         method: "PATCH",
@@ -27,7 +22,7 @@ export function ProfileForm({ profile, configured }: { profile: StudentProfile; 
         body: JSON.stringify({ firstName, lastName, phone: phone || null, birthDate: birthDate || null }),
       });
       const result: { error?: { message?: string } } = await response.json();
-      setMessage(response.ok ? "Профиль сақталды." : (result.error?.message ?? "Сақтау мүмкін болмады."));
+      setMessage(response.ok ? "Профиль сәтті сақталды." : (result.error?.message ?? "Сақтау мүмкін болмады."));
     } catch {
       setMessage("Байланыс қатесі. Қайталап көріңіз.");
     } finally {

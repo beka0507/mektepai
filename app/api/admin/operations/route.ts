@@ -62,8 +62,8 @@ const actionSchema = z.discriminatedUnion("action", [
 
 export async function GET() {
   const auth = await getAuthState();
-  if (auth.configured && auth.userId && auth.profile) {
-    if (auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY") {
+  if (auth.configured) {
+    if (!auth.userId || !auth.profile || (auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY")) {
       return NextResponse.json({ error: { code: "FORBIDDEN", message: "Рұқсат жоқ." } }, { status: 403 });
     }
   }
@@ -80,8 +80,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const auth = await getAuthState();
-  if (auth.configured && auth.userId && auth.profile) {
-    if (auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY") {
+  if (auth.configured) {
+    if (!auth.userId || !auth.profile || (auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY")) {
       return NextResponse.json({ error: { code: "FORBIDDEN", message: "Бұл операция тек мектеп әкімшілігіне рұқсат етілген." } }, { status: 403 });
     }
   }

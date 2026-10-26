@@ -11,6 +11,7 @@ import {
   Sparkles,
   TrendingUp,
   UserCheck,
+  Users,
 } from "lucide-react";
 import { getStudentProfile } from "@/services/students/profile";
 import { getStudentSchedule } from "@/services/students/schedule";
@@ -19,6 +20,7 @@ import { getStudentGrades } from "@/services/students/grades";
 import { getStudentAttendance } from "@/services/students/attendance";
 import { getStudentProgress } from "@/services/students/progress";
 import { formatKzDate } from "@/utils/format-date";
+import { DEFAULT_SCHOOL_NAME } from "@/config/school";
 
 export const metadata: Metadata = { title: "Оқушы кабинеті" };
 
@@ -250,6 +252,11 @@ export default async function StudentDashboardPage() {
                 <span>Жетістіктер</span>
                 <ArrowRight size={13} />
               </Link>
+              <Link className="quick-link" href="/app/student/community">
+                <Users size={15} />
+                <span>Мектеп өмірі мен үйірмелер</span>
+                <ArrowRight size={13} />
+              </Link>
               <Link className="quick-link" href="/app/map">
                 <MapPin size={15} />
                 <span>Интерактивті мектеп картасы</span>
@@ -268,7 +275,7 @@ export default async function StudentDashboardPage() {
             </div>
             <div className="profile-readonly">
               <span>Мектеп</span>
-              <b>{profile.schoolName || "№17 IT-Лицей"}</b>
+              <b>{profile.schoolName || DEFAULT_SCHOOL_NAME}</b>
             </div>
             <div className="profile-readonly">
               <span>Оқу сериясы (Streak)</span>

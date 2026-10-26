@@ -8,7 +8,7 @@ export const DEMO_STUDENT_PROFILE: StudentProfile = {
   email: "erasyl.demo@mektepai.kz",
   phone: "+7 700 000 00 00",
   birthDate: "2012-03-14",
-  schoolName: "MektepAI Demo School",
+  schoolName: "MektepAI мектебі",
   className: "8А",
 };
 

@@ -34,13 +34,15 @@ export async function POST(request: Request) {
 
   const { classId, status, reason, date, studentId } = parsed.data;
 
-  if (!auth.configured || !auth.userId) {
-    const record = recordAttendanceEntry({ classId, status, reason, date });
-    return NextResponse.json({ ok: true, source: "demo", record });
+  if (auth.configured) {
+    if (!auth.userId || !auth.profile || (auth.profile.role !== "TEACHER" && auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY")) {
+      return NextResponse.json({ error: { code: "FORBIDDEN", message: "Қатысуды тек мұғалімдер белгілей алады." } }, { status: 403 });
+    }
   }
 
-  if (auth.profile && auth.profile.role !== "TEACHER" && auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY") {
-    return NextResponse.json({ error: { code: "FORBIDDEN", message: "Қатысуды тек мұғалімдер белгілей алады." } }, { status: 403 });
+  if (!auth.configured) {
+    const record = recordAttendanceEntry({ classId, status, reason, date });
+    return NextResponse.json({ ok: true, source: "demo", record });
   }
 
   const client = await createSupabaseServerClient();

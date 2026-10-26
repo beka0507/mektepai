@@ -1,11 +1,13 @@
 import { getAuthState } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { IdeaCategory, IdeaStatus, SchoolIdea } from "@/types/ecosystem";
+import { getStoredIdeas } from "@/services/ecosystem-store";
 
 export async function listIdeas(category?: IdeaCategory): Promise<{ ideas: SchoolIdea[]; source: "supabase" | "demo" }> {
   const auth = await getAuthState();
   if (!auth.configured || !auth.profile) {
-    return { ideas: [], source: "demo" };
+    const ideas = getStoredIdeas();
+    return { ideas: category ? ideas.filter((i) => i.category === category) : ideas, source: "demo" };
   }
 
   const client = await createSupabaseServerClient();

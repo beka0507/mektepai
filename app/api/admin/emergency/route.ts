@@ -49,8 +49,8 @@ export async function GET() {
 export async function POST(request: Request) {
   const auth = await getAuthState();
 
-  if (auth.configured && auth.userId) {
-    if (!auth.profile || (auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY")) {
+  if (auth.configured) {
+    if (!auth.userId || !auth.profile || (auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY")) {
       return NextResponse.json(
         { error: { code: "FORBIDDEN", message: "Төтенше жағдай режимін тек мектеп әкімшілігі (директор, орынбасар) басқара алады." } },
         { status: 403 }

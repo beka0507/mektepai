@@ -7,7 +7,7 @@ import { getStoredAssignments, saveAssignment } from "@/services/academic-store"
 const createAssignmentSchema = z.object({
   title: z.string().trim().min(2).max(200),
   subject: z.string().trim().min(2).max(100),
-  className: z.string().trim().min(1).max(20).default("8А"),
+  className: z.string().trim().min(1).max(20).default("Сынып"),
   description: z.string().trim().max(2000).default(""),
   dueAt: z.string().nullable().optional(),
 });
@@ -43,7 +43,13 @@ export async function POST(request: Request) {
 
   const { title, subject, className, description, dueAt } = parsed.data;
 
-  if (!auth.configured || !auth.userId) {
+  if (auth.configured) {
+    if (!auth.userId || !auth.profile || (auth.profile.role !== "TEACHER" && auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY")) {
+      return NextResponse.json({ error: { code: "FORBIDDEN", message: "Тапсырма жасау тек мұғалімдерге рұқсат етілген." } }, { status: 403 });
+    }
+  }
+
+  if (!auth.configured) {
     const assignment = saveAssignment({
       title,
       subject,
@@ -53,10 +59,6 @@ export async function POST(request: Request) {
       teacher: "Дана Қасымова",
     });
     return NextResponse.json({ ok: true, source: "demo", assignment });
-  }
-
-  if (auth.profile && auth.profile.role !== "TEACHER" && auth.profile.role !== "DIRECTOR" && auth.profile.role !== "DEPUTY") {
-    return NextResponse.json({ error: { code: "FORBIDDEN", message: "Тапсырма жасау тек мұғалімдерге рұқсат етілген." } }, { status: 403 });
   }
 
   const client = await createSupabaseServerClient();

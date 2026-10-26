@@ -1,6 +1,7 @@
 import { getAuthState } from "@/lib/auth/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { AnonymousQuestion, QuestionVisibility } from "@/types/ecosystem";
+import { getStoredQuestions } from "@/services/ecosystem-store";
 
 export async function listPublicQuestions(): Promise<{
   questions: Omit<AnonymousQuestion, "submittedBy">[];
@@ -8,7 +9,7 @@ export async function listPublicQuestions(): Promise<{
 }> {
   const auth = await getAuthState();
   if (!auth.configured || !auth.profile) {
-    return { questions: [], source: "demo" };
+    return { questions: getStoredQuestions(), source: "demo" };
   }
 
   const client = await createSupabaseServerClient();

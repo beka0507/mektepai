@@ -123,7 +123,7 @@ export function AIAssistantView({ role = "STUDENT" }: { role?: "STUDENT" | "TEAC
             <b style={{ fontSize: "12px", display: "block" }}>MektepAI Мектеп көмекшісі</b>
             <small style={{ color: "#7a8a88", fontSize: "10px", display: "flex", alignItems: "center", gap: "6px" }}>
               <span className="status-dot" style={{ width: "6px", height: "6px" }} />
-              Рөл: {role} · Демо мектеп деректері
+              Рөл: {role} · Мектептің бірыңғай дерекқоры
             </small>
           </div>
         </div>
