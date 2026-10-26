@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 
-export function JoinClassForm(_props?: { configured?: boolean }) {
+export function JoinClassForm({ configured }: { configured?: boolean } = {}) {
+  void configured;
   const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
