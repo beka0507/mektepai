@@ -57,7 +57,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ ok: true, source: "demo", submission });
   }
 
-  if (auth.profile && auth.profile.role !== "STUDENT") {
+  if (!auth.profile || auth.profile.role !== "STUDENT") {
     return NextResponse.json({ error: { code: "FORBIDDEN", message: "Бұл әрекетке тек оқушының рұқсаты бар." } }, { status: 403 });
   }
 

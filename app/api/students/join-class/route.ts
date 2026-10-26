@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const studentId = auth.userId || "demo-student";
   const studentName = auth.profile ? `${auth.profile.firstName} ${auth.profile.lastName}`.trim() : "Әлихан Сейітов";
 
-  if (auth.profile && auth.profile.role !== "STUDENT") {
+  if (auth.configured && auth.userId && (!auth.profile || auth.profile.role !== "STUDENT")) {
     return NextResponse.json({ error: { code: "FORBIDDEN", message: "Бұл әрекетке тек оқушыларға рұқсат етілген." } }, { status: 403 });
   }
 
