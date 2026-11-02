@@ -35,3 +35,33 @@ export function assertPermission(role: UserRole | null | undefined, permission: 
     throw new Error(`FORBIDDEN: ${permission}`);
   }
 }
+
+export function defaultRouteForRole(role: UserRole): string {
+  switch (role) {
+    case "STUDENT":
+      return "/app/student";
+    case "TEACHER":
+      return "/app/teacher";
+    case "PARENT":
+      return "/app/parent";
+    case "DIRECTOR":
+      return "/app/director";
+    case "DEPUTY":
+      return "/app/deputy";
+    default:
+      return "/app";
+  }
+}
+
+export function canAccessPath(role: UserRole, pathname: string): boolean {
+  if (pathname === "/app" || pathname === "/app/") return true;
+  if (pathname.startsWith("/app/ai") || pathname.startsWith("/app/community")) return true;
+
+  if (pathname.startsWith("/app/student")) return role === "STUDENT";
+  if (pathname.startsWith("/app/teacher")) return role === "TEACHER";
+  if (pathname.startsWith("/app/parent")) return role === "PARENT";
+  if (pathname.startsWith("/app/director")) return role === "DIRECTOR";
+  if (pathname.startsWith("/app/deputy")) return role === "DEPUTY";
+
+  return true;
+}

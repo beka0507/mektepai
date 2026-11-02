@@ -17,6 +17,10 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const auth = await getAuthState();
+  if (auth.configured && !auth.userId) {
+    return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
+  }
+
   let body: { questId?: string };
   try {
     body = await request.json();
@@ -24,17 +28,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   }
 
-  const { questId } = body;
-  if (!questId) {
+  const trimmedQuestId = body.questId?.trim();
+  if (!trimmedQuestId) {
     return NextResponse.json({ error: "QUEST_ID_REQUIRED" }, { status: 400 });
   }
 
   if (auth.configured && auth.userId) {
-    const res = await updateStudentQuestStatus(questId, "COMPLETED");
+    const res = await updateStudentQuestStatus(trimmedQuestId, "COMPLETED");
     if (!res.success) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ success: true });
   }
 
-  completeStoredQuest(questId, "demo-student");
+  completeStoredQuest(trimmedQuestId, "demo-student");
   return NextResponse.json({ success: true });
 }

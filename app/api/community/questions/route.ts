@@ -10,6 +10,10 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const auth = await getAuthState();
+  if (auth.configured && !auth.userId) {
+    return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
+  }
+
   let body: { question?: string };
   try {
     body = await request.json();
@@ -17,13 +21,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   }
 
-  const { question } = body;
-  if (!question || question.trim().length === 0) {
+  const trimmedQuestion = body.question?.trim();
+  if (!trimmedQuestion) {
     return NextResponse.json({ error: "QUESTION_REQUIRED" }, { status: 400 });
   }
 
   if (auth.configured && auth.userId) {
-    const res = await submitQuestion(question);
+    const res = await submitQuestion(trimmedQuestion);
     if (!res.success) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ success: true, questionId: res.questionId });
   }
@@ -32,7 +36,7 @@ export async function POST(request: Request) {
     id: `q-${Date.now()}`,
     schoolId: "school-default",
     submittedBy: null,
-    question,
+    question: trimmedQuestion,
     status: "IN_REVIEW",
     answer: null,
     answeredBy: null,
@@ -44,4 +48,3 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ success: true, questionId: newQuestion.id });
 }
-

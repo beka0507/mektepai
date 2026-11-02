@@ -13,6 +13,10 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const auth = await getAuthState();
+  if (auth.configured && !auth.userId) {
+    return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
+  }
+
   let body: { title?: string; description?: string; category?: IdeaCategory };
   try {
     body = await request.json();
@@ -21,12 +25,13 @@ export async function POST(request: Request) {
   }
 
   const { title, description = "", category = "GENERAL" } = body;
-  if (!title) {
+  const trimmedTitle = title?.trim();
+  if (!trimmedTitle) {
     return NextResponse.json({ error: "TITLE_REQUIRED" }, { status: 400 });
   }
 
   if (auth.configured && auth.userId) {
-    const res = await submitIdea({ title, description, category });
+    const res = await submitIdea({ title: trimmedTitle, description: description.trim(), category });
     if (!res.success) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ success: true, ideaId: res.ideaId });
   }
@@ -35,8 +40,8 @@ export async function POST(request: Request) {
     id: `idea-${Date.now()}`,
     schoolId: "school-default",
     authorProfileId: "demo-student",
-    title,
-    description,
+    title: trimmedTitle,
+    description: description.trim(),
     category,
     status: "IN_REVIEW",
     adminNote: null,
@@ -48,4 +53,3 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ success: true, ideaId: newIdea.id });
 }
-

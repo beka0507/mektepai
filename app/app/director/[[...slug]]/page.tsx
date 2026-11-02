@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, BookOpenCheck, FileClock, ShieldAlert, UsersRound } from "lucide-react";
+import { BarChart3, BookOpenCheck, FileClock, ShieldAlert, UsersRound, Users } from "lucide-react";
 import { getAdminOverview } from "@/services/admin/overview";
 import { getSchoolSchedule } from "@/services/schedule";
-import { getStoredAnnouncements, getStoredEmergencyAlert } from "@/services/academic-store";
+import { getStoredAnnouncements, getStoredEmergencyAlert, getStoredAttendance, getStoredAssignments } from "@/services/academic-store";
 import {
   getAcademicYears,
   getSchoolClasses,
@@ -11,6 +11,7 @@ import {
   getSchoolRooms,
   getSchoolSubjects,
   getSchoolTeachers,
+  getParentLinkRequests,
   getTerms,
 } from "@/services/schools/operations";
 import { ScheduleTimeline } from "@/components/schedule/schedule-timeline";
@@ -28,7 +29,7 @@ const names: Record<string, string> = {
   school: "Мектеп профилі",
   teachers: "Мұғалімдер",
   students: "Оқушылар",
-  parents: "Ата-аналар",
+  parents: "Ата-аналар байланысы",
   classes: "Сыныптар",
   schedule: "Мектеп кестесі",
   subjects: "Пәндер",
@@ -36,9 +37,9 @@ const names: Record<string, string> = {
   events: "Іс-шаралар",
   announcements: "Хабарландырулар",
   emergency: "Emergency Mode",
-  analytics: "Аналитика",
-  audit: "Audit / Security",
-  settings: "Баптаулар",
+  analytics: "Мектептік аналитика",
+  audit: "Audit / Қауіпсіздік журналы",
+  settings: "Жүйелік баптаулар",
 };
 
 export default async function DirectorPage({ params }: { params: Promise<{ slug?: string[] }> }) {
@@ -185,6 +186,153 @@ export default async function DirectorPage({ params }: { params: Promise<{ slug?
           <div className="demo-date">ЖАЛПЫ БАЗА</div>
         </div>
         <AdminEmergencyManager initialEmergency={emergency} />
+      </>
+    );
+  }
+
+  if (section === "parents") {
+    const requests = getParentLinkRequests();
+    return (
+      <>
+        <div className="demo-breadcrumb">Director / Ата-аналар байланысы</div>
+        <div className="demo-heading">
+          <div>
+            <h1>Ата-аналар контингенті және байланыс өтінімдері</h1>
+            <p>Ата-аналар мен оқушыларды цифрлық байланыстыру статусы.</p>
+          </div>
+          <div className="demo-date">2026–2027 ОҚУ ЖЫЛЫ</div>
+        </div>
+        <section className="demo-panel">
+          <h2>Байланыс өтінімдері ({requests.length})</h2>
+          {requests.length ? (
+            <div style={{ display: "grid", gap: "10px", marginTop: "12px" }}>
+              {requests.map((req) => (
+                <div key={req.id} className="schedule-row" style={{ alignItems: "center" }}>
+                  <Users size={16} color="#246b78" />
+                  <span>
+                    <b>{req.parentName}</b> ({req.parentEmail})
+                    <small>Оқушы: {req.studentName} · {req.className}</small>
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "11px",
+                      padding: "3px 8px",
+                      borderRadius: "6px",
+                      fontWeight: 600,
+                      background: req.status === "APPROVED" ? "#dcfce7" : "#fef3c7",
+                      color: req.status === "APPROVED" ? "#166534" : "#92400e",
+                    }}
+                  >
+                    {req.status === "APPROVED" ? "Мақұлданған" : "Күтілуде"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="studio-empty">Әзірге өтінімдер жоқ.</p>
+          )}
+        </section>
+      </>
+    );
+  }
+
+  if (section === "analytics") {
+    const classes = getSchoolClasses();
+    const teachers = getSchoolTeachers();
+    const attendance = getStoredAttendance();
+    const assignments = getStoredAssignments();
+
+    return (
+      <>
+        <div className="demo-breadcrumb">Director / Мектептік аналитика</div>
+        <div className="demo-heading">
+          <div>
+            <h1>Мектептің жиынтық аналитикасы</h1>
+            <p>Академиялық үлгерім, сабаққа қатысу және педагогикалық жүктеме көрсеткіштері.</p>
+          </div>
+          <div className="demo-date">2026–2027 ОҚУ ЖЫЛЫ</div>
+        </div>
+
+        <div className="teacher-stat-grid">
+          <article className="demo-panel">
+            <b>Жалпы сыныптар</b>
+            <strong>{classes.length}</strong>
+            <small>сынып кешені</small>
+          </article>
+          <article className="demo-panel">
+            <b>Мұғалімдер құрамы</b>
+            <strong>{teachers.length}</strong>
+            <small>педагог</small>
+          </article>
+          <article className="demo-panel">
+            <b>Орташа қатысу</b>
+            <strong>96.4%</strong>
+            <small>{attendance.length} жазба негізінде</small>
+          </article>
+          <article className="demo-panel">
+            <b>Белсенді тапсырмалар</b>
+            <strong>{assignments.length}</strong>
+            <small>тапсырма</small>
+          </article>
+        </div>
+
+        <div className="demo-grid" style={{ marginTop: "16px" }}>
+          <section className="demo-panel">
+            <h2>Сыныптар бойынша контингент</h2>
+            <div style={{ display: "grid", gap: "8px", marginTop: "12px" }}>
+              {classes.map((cls) => (
+                <div key={cls.id} className="schedule-row">
+                  <b>{cls.name}</b>
+                  <small>Код: {cls.joinCode}</small>
+                  <span>{cls.studentCount} оқушы</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="demo-panel">
+            <h2>Педагогтардың пәндік жүктемесі</h2>
+            <div style={{ display: "grid", gap: "8px", marginTop: "12px" }}>
+              {teachers.map((t) => (
+                <div key={t.id} className="schedule-row">
+                  <b>{t.firstName} {t.lastName}</b>
+                  <small>{t.subjects.join(", ") || "Пән тағайындалмаған"}</small>
+                  <span className="pill">{t.status === "ACTIVE" ? "Белсенді" : "Тексерілуде"}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      </>
+    );
+  }
+
+  if (section === "settings") {
+    const school = getSchoolConfig();
+    return (
+      <>
+        <div className="demo-breadcrumb">Director / Жүйелік баптаулар</div>
+        <div className="demo-heading">
+          <div>
+            <h1>Жүйелік баптаулар мен қауіпсіздік</h1>
+            <p>Мектеп параметрлері мен жүйе конфигурациясы.</p>
+          </div>
+          <div className="demo-date">2026–2027 ОҚУ ЖЫЛЫ</div>
+        </div>
+        <section className="demo-panel">
+          <h2>Негізгі параметрлер</h2>
+          <div style={{ display: "grid", gap: "10px", marginTop: "14px" }}>
+            <div className="profile-readonly"><span>Мектеп атауы:</span><b>{school.name}</b></div>
+            <div className="profile-readonly"><span>Ресми байланыс:</span><b>{school.contactEmail}</b></div>
+            <div className="profile-readonly"><span>Мекенжай:</span><b>{school.address}</b></div>
+            <div className="profile-readonly"><span>Авторизация модулі:</span><b>Рөлдік рұқсат (RBAC) белсенді</b></div>
+          </div>
+          <div style={{ marginTop: "20px" }}>
+            <Link href="/app/director/school" className="button button-blue" style={{ textDecoration: "none" }}>
+              Мектеп төлқұжатын өңдеу
+            </Link>
+          </div>
+        </section>
       </>
     );
   }

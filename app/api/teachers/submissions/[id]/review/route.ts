@@ -89,7 +89,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
               p_source_type: "submission",
               p_source_id: id,
               p_priority: "normal",
-              p_action_url: "/dashboard/student/assignments",
+              p_action_url: "/app/student/assignments",
             });
           } catch {
             // Notification best effort

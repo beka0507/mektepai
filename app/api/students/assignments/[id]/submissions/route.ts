@@ -9,6 +9,15 @@ const schema = z.object({ content: z.string().trim().min(1).max(4000) });
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const auth = await getAuthState();
+  if (auth.configured) {
+    if (!auth.userId) {
+      return NextResponse.json({ error: { code: "UNAUTHENTICATED", message: "Жүйеге кіріңіз." } }, { status: 401 });
+    }
+    if (!auth.profile || auth.profile.role !== "STUDENT") {
+      return NextResponse.json({ error: { code: "FORBIDDEN", message: "Бұл әрекетке тек оқушының рұқсаты бар." } }, { status: 403 });
+    }
+  }
+
   if (!auth.configured || !auth.userId) {
     const subs = getStoredSubmissions(id);
     const submission = subs.find((s) => s.studentId === "demo-student") || null;
@@ -36,6 +45,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   const auth = await getAuthState();
 
+  if (auth.configured) {
+    if (!auth.userId) {
+      return NextResponse.json({ error: { code: "UNAUTHENTICATED", message: "Жүйеге кіріңіз." } }, { status: 401 });
+    }
+    if (!auth.profile || auth.profile.role !== "STUDENT") {
+      return NextResponse.json({ error: { code: "FORBIDDEN", message: "Бұл әрекетке тек оқушының рұқсаты бар." } }, { status: 403 });
+    }
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -51,14 +69,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const submission = saveSubmission({
       assignmentId: id,
       studentId: "demo-student",
-      studentName: "Ерасыл Тұрсынов",
+      studentName: "Әлихан Сейітов",
       content: parsed.data.content,
     });
     return NextResponse.json({ ok: true, source: "demo", submission });
-  }
-
-  if (!auth.profile || auth.profile.role !== "STUDENT") {
-    return NextResponse.json({ error: { code: "FORBIDDEN", message: "Бұл әрекетке тек оқушының рұқсаты бар." } }, { status: 403 });
   }
 
   const client = await createSupabaseServerClient();

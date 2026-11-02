@@ -1,4 +1,5 @@
 import { DEFAULT_SCHOOL_NAME } from "@/config/school";
+import { DEMO_STUDENT_PROFILE } from "@/lib/demo/student";
 import type {
   AcademicYearItem,
   ParentLinkRequestItem,
@@ -504,6 +505,9 @@ export function joinClassWithCode(
     joinedAt: new Date().toISOString(),
   });
   schoolClass.studentCount += 1;
+  if (studentId === "demo-student" || studentId === "erasyl-tursynov") {
+    DEMO_STUDENT_PROFILE.className = schoolClass.name;
+  }
 
   // Notify class teacher if assigned
   if (schoolClass.classTeacherId) {
@@ -547,13 +551,13 @@ export function submitParentLinkRequest(input: {
   parentEmail: string;
   studentIdentifier: string; // studentId or studentName or join code
 }): { success: boolean; message: string; request?: ParentLinkRequestItem } {
-  // Find student in memberships or default student
-  const member =
-    state.classMemberships.find(
-      (m) =>
-        m.studentId === input.studentIdentifier ||
-        m.studentName.toLowerCase().includes(input.studentIdentifier.toLowerCase())
-    ) ?? state.classMemberships[0];
+  // Find student in memberships
+  const target = input.studentIdentifier.trim().toLowerCase();
+  const member = state.classMemberships.find(
+    (m) =>
+      m.studentId.toLowerCase() === target ||
+      m.studentName.toLowerCase().includes(target)
+  );
 
   if (!member) {
     return { success: false, message: "Оқушы табылмады немесе мектеп сыныбына тіркелмеген." };

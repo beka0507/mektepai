@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AlertTriangle, ArrowRight, LogOut, Sparkles } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -7,6 +8,8 @@ import { AppSidebar } from "@/components/app-shell";
 import { TeacherSidebar } from "@/components/teacher/teacher-shell";
 import { ParentSidebar } from "@/components/parent/parent-shell";
 import { AdminSidebar } from "@/components/admin/admin-shell";
+import { getAuthState } from "@/lib/auth/server";
+import { canAccessPath, defaultRouteForRole } from "@/lib/auth/permissions";
 import { getStudentProfile } from "@/services/students/profile";
 import { getTeacherOverview } from "@/services/teachers/overview";
 import { getParentProfile } from "@/services/parents/overview";
@@ -61,7 +64,15 @@ function TopbarActions() {
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const pathname = (await headers()).get("x-pathname") ?? "";
-  const [emergency, schoolName] = await Promise.all([getStoredEmergencyAlert(), getSchoolName()]);
+  const [auth, emergency, schoolName] = await Promise.all([
+    getAuthState(),
+    getStoredEmergencyAlert(),
+    getSchoolName(),
+  ]);
+
+  if (auth.configured && auth.profile && pathname && !canAccessPath(auth.profile.role, pathname)) {
+    redirect(defaultRouteForRole(auth.profile.role));
+  }
 
   const emergencyBanner = emergency.active ? (
     <aside
@@ -88,7 +99,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     </aside>
   ) : null;
 
-  const isTeacher = pathname === "/app/teacher" || pathname.startsWith("/app/teacher/");
+  const isTeacher =
+    pathname === "/app/teacher" ||
+    pathname.startsWith("/app/teacher/") ||
+    (pathname.startsWith("/app/ai/studio") && (!auth.profile || auth.profile.role === "TEACHER"));
   if (isTeacher) {
     const { data } = await getTeacherOverview();
     return (
@@ -127,8 +141,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const isDirector = pathname === "/app/director" || pathname.startsWith("/app/director/");
-  const isDeputy = pathname === "/app/deputy" || pathname.startsWith("/app/deputy/");
+  const isDirector =
+    pathname === "/app/director" ||
+    pathname.startsWith("/app/director/") ||
+    (pathname.startsWith("/app/ai/studio") && auth.profile?.role === "DIRECTOR");
+  const isDeputy =
+    pathname === "/app/deputy" ||
+    pathname.startsWith("/app/deputy/") ||
+    (pathname.startsWith("/app/ai/studio") && auth.profile?.role === "DEPUTY");
   if (isDirector || isDeputy) {
     const role = isDirector ? "DIRECTOR" : "DEPUTY";
     const { data } = await getAdminOverview(role);

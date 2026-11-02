@@ -17,6 +17,10 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const auth = await getAuthState();
+  if (auth.configured && !auth.userId) {
+    return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
+  }
+
   let body: { action?: string; clubId?: string; name?: string; description?: string; roomId?: string; scheduleText?: string };
   try {
     body = await request.json();
@@ -26,37 +30,40 @@ export async function POST(request: Request) {
 
   const { action, clubId, name, description, roomId, scheduleText } = body;
 
-  if (action === "join" && clubId) {
+  if (action === "join" && clubId?.trim()) {
     if (auth.configured && auth.userId) {
-      const res = await joinClub(clubId);
+      const res = await joinClub(clubId.trim());
       if (!res.success) return NextResponse.json({ error: res.error }, { status: 400 });
       return NextResponse.json({ success: true });
     }
-    joinStoredClub(clubId, "demo-student");
+    joinStoredClub(clubId.trim(), "demo-student");
     return NextResponse.json({ success: true });
   }
 
-  if (action === "leave" && clubId) {
+  if (action === "leave" && clubId?.trim()) {
     if (auth.configured && auth.userId) {
-      const res = await leaveClub(clubId);
+      const res = await leaveClub(clubId.trim());
       if (!res.success) return NextResponse.json({ error: res.error }, { status: 400 });
       return NextResponse.json({ success: true });
     }
-    leaveStoredClub(clubId, "demo-student");
+    leaveStoredClub(clubId.trim(), "demo-student");
     return NextResponse.json({ success: true });
   }
 
-  if (action === "create" && name) {
+  if (action === "create" && name?.trim()) {
+    if (auth.profile && auth.profile.role !== "TEACHER" && auth.profile.role !== "DEPUTY" && auth.profile.role !== "DIRECTOR") {
+      return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+    }
     if (auth.configured && auth.userId) {
-      const res = await createClub({ name, description, roomId, scheduleText });
+      const res = await createClub({ name: name.trim(), description: description?.trim(), roomId, scheduleText });
       if (!res.success) return NextResponse.json({ error: res.error }, { status: 400 });
       return NextResponse.json({ success: true, clubId: res.clubId });
     }
     const newClub = addStoredClub({
       id: `club-${Date.now()}`,
       schoolId: "school-default",
-      name,
-      description: description ?? "",
+      name: name.trim(),
+      description: description?.trim() ?? "",
       leaderProfileId: "teacher-default",
       roomId: roomId ?? null,
       scheduleText: scheduleText ?? "Апта сайын",
@@ -70,4 +77,3 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ error: "UNKNOWN_ACTION" }, { status: 400 });
 }
-

@@ -21,25 +21,58 @@ export function AuthForm({
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const safeNextPath = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/app";
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setMessage("Email мекенжайын енгізіңіз.");
+      return;
+    }
+
+    if (currentMode === "signup") {
+      if (fullName.trim().length < 2) {
+        setMessage("Толық аты-жөніңізді енгізіңіз.");
+        return;
+      }
+      if (role === "STUDENT" && !joinCode.trim()) {
+        setMessage("Сыныптың шақыру кодын (Join Code) енгізіңіз.");
+        return;
+      }
+      if (role === "TEACHER" && !subject.trim()) {
+        setMessage("Оқытатын негізгі пәніңізді енгізіңіз.");
+        return;
+      }
+      if (role === "PARENT" && !childInfo.trim()) {
+        setMessage("Баланың аты-жөні немесе кодын енгізіңіз.");
+        return;
+      }
+    }
+
     const client = createSupabaseBrowserClient();
-    if (!client) return;
+    if (!client) {
+      setMessage(
+        "Бұлттық авторизация конфигурацияланбаған (жергілікті демонстрациялық режим). Төмендегі рөлдік жұмыс кеңістігі сілтемелері арқылы тікелей кіріңіз."
+      );
+      return;
+    }
+
     setLoading(true);
     setMessage("");
 
     try {
       if (currentMode === "signup") {
         const metadata: Record<string, string> = {
-          full_name: fullName,
+          full_name: fullName.trim(),
           role,
         };
-        if (role === "STUDENT" && joinCode) metadata.join_code = joinCode;
-        if (role === "TEACHER" && subject) metadata.subject = subject;
-        if (role === "PARENT" && childInfo) metadata.child_info = childInfo;
+        if (role === "STUDENT" && joinCode.trim()) metadata.join_code = joinCode.trim();
+        if (role === "TEACHER" && subject.trim()) metadata.subject = subject.trim();
+        if (role === "PARENT" && childInfo.trim()) metadata.child_info = childInfo.trim();
 
         const result = await client.auth.signUp({
-          email,
+          email: trimmedEmail,
           password,
           options: {
             data: metadata,
@@ -51,7 +84,7 @@ export function AuthForm({
           setMessage("Тіркелу сұранысы қабылданды! Поштаңызды тексеріп, аккаунтты растаңыз.");
         }
       } else if (currentMode === "recovery") {
-        const result = await client.auth.resetPasswordForEmail(email, {
+        const result = await client.auth.resetPasswordForEmail(trimmedEmail, {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (result.error) {
@@ -60,11 +93,11 @@ export function AuthForm({
           setMessage("Құпиясөзді қалпына келтіру сілтемесі поштаңызға жіберілді.");
         }
       } else {
-        const result = await client.auth.signInWithPassword({ email, password });
+        const result = await client.auth.signInWithPassword({ email: trimmedEmail, password });
         if (result.error) {
           setMessage("Кіру мүмкін болмады. Email немесе құпиясөз қате.");
         } else {
-          window.location.assign(nextPath);
+          window.location.assign(safeNextPath);
         }
       }
     } catch {
@@ -116,9 +149,10 @@ export function AuthForm({
               Сыныптың шақыру коды (Join Code)
               <input
                 type="text"
-                placeholder="Мысалы: 8A-2026 немесе мұғалім берген код"
+                placeholder="Мысалы: CLASS-8A немесе мұғалім берген код"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value)}
+                required
               />
             </label>
           )}
@@ -131,6 +165,7 @@ export function AuthForm({
                 placeholder="Мысалы: Информатика, Математика, Физика"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
+                required
               />
             </label>
           )}
@@ -140,9 +175,10 @@ export function AuthForm({
               Баланың аты-жөні немесе коды
               <input
                 type="text"
-                placeholder="Мысалы: Асанов Арман (8А сыныбы)"
+                placeholder="Мысалы: Әлихан Сейітов (8А сыныбы)"
                 value={childInfo}
                 onChange={(e) => setChildInfo(e.target.value)}
+                required
               />
             </label>
           )}

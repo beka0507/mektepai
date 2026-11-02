@@ -57,18 +57,35 @@ export default function LoginPage() {
             >
               <div style={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: 700, marginBottom: "4px" }}>
                 <ShieldCheck size={16} color="#246b78" />
-                <span>Мектеп ортасына кіру</span>
+                <span>Мектеп ортасына кіру (Рөлдік панельдер)</span>
               </div>
               <p style={{ margin: "4px 0 10px", fontSize: "11px", color: "#486a70" }}>
-                Серверлік жүйе конфигурацияланған ортада пайдаланушы профиліне сай тиісті кеңістік автоматты түрде ашылады.
+                Серверлік жүйе конфигурацияланған ортада пайдаланушы профиліне сай тиісті кеңістік автоматты түрде ашылады. Қазір төмендегі рөлдердің бірімен тікелей кіре аласыз:
               </p>
               <Link
                 href="/app"
                 className="button button-blue"
-                style={{ width: "100%", minHeight: "38px", fontSize: "12px", textDecoration: "none" }}
+                style={{ width: "100%", minHeight: "38px", fontSize: "12px", textDecoration: "none", marginBottom: "8px" }}
               >
                 Платформа жұмыс кеңістігіне өту <ArrowRight size={14} />
               </Link>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "6px" }}>
+                <Link href="/app/student" className="button button-ghost" style={{ fontSize: "11px", minHeight: "32px", textDecoration: "none" }}>
+                  Оқушы панелі
+                </Link>
+                <Link href="/app/teacher" className="button button-ghost" style={{ fontSize: "11px", minHeight: "32px", textDecoration: "none" }}>
+                  Мұғалім панелі
+                </Link>
+                <Link href="/app/parent" className="button button-ghost" style={{ fontSize: "11px", minHeight: "32px", textDecoration: "none" }}>
+                  Ата-ана панелі
+                </Link>
+                <Link href="/app/director" className="button button-ghost" style={{ fontSize: "11px", minHeight: "32px", textDecoration: "none" }}>
+                  Директор панелі
+                </Link>
+                <Link href="/app/deputy" className="button button-ghost" style={{ fontSize: "11px", minHeight: "32px", textDecoration: "none", gridColumn: "1 / -1" }}>
+                  Директор орынбасары (Оқу ісі) панелі
+                </Link>
+              </div>
             </div>
           )}
 

@@ -13,6 +13,10 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const auth = await getAuthState();
+  if (auth.configured && !auth.userId) {
+    return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
+  }
+
   let body: { title?: string; description?: string; category?: LostFoundCategory; location?: string };
   try {
     body = await request.json();
@@ -21,12 +25,14 @@ export async function POST(request: Request) {
   }
 
   const { title, description = "", category = "OTHER", location = "" } = body;
-  if (!title || !location) {
+  const trimmedTitle = title?.trim();
+  const trimmedLocation = location?.trim();
+  if (!trimmedTitle || !trimmedLocation) {
     return NextResponse.json({ error: "TITLE_AND_LOCATION_REQUIRED" }, { status: 400 });
   }
 
   if (auth.configured && auth.userId) {
-    const res = await reportLostFoundItem({ title, description, category, location });
+    const res = await reportLostFoundItem({ title: trimmedTitle, description: description.trim(), category, location: trimmedLocation });
     if (!res.success) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ success: true, itemId: res.itemId });
   }
@@ -34,10 +40,10 @@ export async function POST(request: Request) {
   const newItem = addStoredLostFoundItem({
     id: `lf-${Date.now()}`,
     schoolId: "school-default",
-    title,
-    description,
+    title: trimmedTitle,
+    description: description.trim(),
     category,
-    location,
+    location: trimmedLocation,
     reportedAt: new Date().toISOString(),
     imageUrl: null,
     status: "OPEN",
@@ -50,4 +56,3 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ success: true, itemId: newItem.id });
 }
-

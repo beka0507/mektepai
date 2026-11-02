@@ -107,7 +107,7 @@ const tutorCurriculum: Record<string, Record<string, {
   "Информатика": {
     "Python негіздері": {
       explanation: "Python — оқуға және жазуға өте ыңғайлы, заманауи бағдарламалау тілі. Негізгі ұғымдары: айнымалылар, деректер типтері, шартты операторлар және циклдер.",
-      example: "Мысалы, `name = 'Ерасыл'` мәтіндік айнымалыны сақтайды, ал `print(f'Сәлем, {name}!')` экранға сәлемдесу шығарады.",
+      example: "Мысалы, `name = 'Әлихан'` мәтіндік айнымалыны сақтайды, ал `print(f'Сәлем, {name}!')` экранға сәлемдесу шығарады.",
       formula: "Синтаксис: `if шарт: әрекет` немесе `for i in range(n): әрекет`",
       problem: "Мысал код:\n```python\nnumbers = [1, 2, 3, 4, 5]\ntotal = sum(numbers)\nprint('Қосынды:', total) # 15\n```",
       quiz: [
@@ -157,7 +157,13 @@ export async function POST(request: Request) {
   try {
     const resolved = await resolveAnyActor(effectiveRole);
     actor = resolved.actor;
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.message === "UNAUTHENTICATED") {
+      return NextResponse.json(
+        { error: { code: "UNAUTHENTICATED", message: "AI көмекшісін пайдалану үшін жүйеге кіріңіз." } },
+        { status: 401 }
+      );
+    }
     actor = { schoolId: "demo-school-001", userId: `demo-${effectiveRole.toLowerCase()}`, role: effectiveRole };
   }
 

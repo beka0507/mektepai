@@ -21,7 +21,7 @@ const actionSchema = z.discriminatedUnion("action", [
     action: z.literal("update_school"),
     name: z.string().trim().min(2).max(100),
     description: z.string().trim().optional(),
-    contactEmail: z.string().email().optional(),
+    contactEmail: z.string().trim().email().or(z.literal("")).optional(),
     contactPhone: z.string().trim().optional(),
     address: z.string().trim().optional(),
   }),
@@ -105,6 +105,12 @@ export async function POST(request: Request) {
 
   switch (data.action) {
     case "update_school": {
+      if (auth.configured && auth.profile?.role !== "DIRECTOR") {
+        return NextResponse.json(
+          { error: { code: "FORBIDDEN", message: "Мектеп паспортын тек директор өзгерте алады." } },
+          { status: 403 }
+        );
+      }
       const updated = updateSchoolConfig({
         name: data.name,
         description: data.description ?? "",
