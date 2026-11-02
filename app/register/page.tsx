@@ -79,28 +79,24 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          {configured ? (
-            <AuthForm mode="signup" />
-          ) : (
+          {!configured && (
             <div
               style={{
-                padding: "14px",
+                marginBottom: "20px",
+                padding: "12px 14px",
                 borderRadius: "8px",
-                background: "#fdf8ee",
-                border: "1px solid #fae2b8",
+                background: "#fffbeb",
+                border: "1px solid #fde68a",
                 fontSize: "12px",
-                color: "#7e5210",
-                lineHeight: "1.6",
+                color: "#92400e",
+                lineHeight: "1.5",
               }}
             >
-              <b>Серверлік авторизация:</b> Supabase Auth байланысы конфигурацияланған ортада тіркелу сұраныстары автоматты түрде өңделеді. Қазір платформа жұмысын көру үшін тікелей жүйеге кіре аласыз:
-              <div style={{ marginTop: "12px" }}>
-                <Link href="/login" className="button button-blue" style={{ width: "100%", minHeight: "36px", fontSize: "12px", textDecoration: "none" }}>
-                  Кіру бетіне өту
-                </Link>
-              </div>
+              <b>Назар аударыңыз:</b> Vercel production серверінде бұлттық Supabase базасының кілттері орнатылмағандықтан, тіркелу формасы тестілік режимде жұмыс істейді.
             </div>
           )}
+
+          <AuthForm mode="signup" />
 
           <div style={{ marginTop: "24px", textAlign: "center", fontSize: "12px", color: "#687a7d" }}>
             Аккаунтыңыз бар ма?{" "}

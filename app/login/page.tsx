@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, LockKeyhole, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
+import { AlertTriangle, LockKeyhole, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AuthForm } from "@/components/auth-form";
 
 export const metadata: Metadata = { title: "Жүйеге кіру — MektepAI" };
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = searchParams ? await searchParams : {};
+  const isDevOrDemoAllowed = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_ALLOW_DEMO === "true";
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  const authRequiredError = params?.error === "auth_not_configured";
 
   return (
     <main className="demo-page">
@@ -29,27 +36,72 @@ export default function LoginPage() {
           <div style={{ display: "flex", alignItems: "center", gap: "10px", color: "#246b78" }}>
             <LockKeyhole size={22} />
             <span style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "1px", textTransform: "uppercase" }}>
-              MektepAI Платформасы
+              Ресми авторизация
             </span>
           </div>
 
           <h1 style={{ margin: "14px 0 6px", fontSize: "24px", letterSpacing: "-0.5px" }}>
             Жүйеге кіру
           </h1>
-          <p style={{ color: "#687a7d", fontSize: "13px", margin: "0 0 24px", lineHeight: "1.6" }}>
-            Мектептің бірыңғай цифрлық ортасына жеке аккаунтыңыз арқылы кіріңіз.
+          <p style={{ color: "#687a7d", fontSize: "13px", margin: "0 0 20px", lineHeight: "1.6" }}>
+            Мектептің цифрлық білім беру ортасына жеке аккаунтыңыз арқылы кіріңіз.
           </p>
+
+          {authRequiredError && (
+            <div
+              style={{
+                marginBottom: "16px",
+                padding: "10px 14px",
+                borderRadius: "6px",
+                background: "#fef2f2",
+                border: "1px solid #fecaca",
+                color: "#991b1b",
+                fontSize: "12px",
+                lineHeight: "1.5",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+              <span>Қорғалған мектеп бөлімдеріне кіру үшін жүйеге авторизациялану міндетті.</span>
+            </div>
+          )}
+
+          {!configured && (
+            <div
+              style={{
+                marginBottom: "20px",
+                padding: "14px",
+                borderRadius: "8px",
+                background: "#fffbeb",
+                border: "1px solid #fde68a",
+                fontSize: "12px",
+                color: "#92400e",
+                lineHeight: "1.6",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: 700, marginBottom: "4px" }}>
+                <ShieldCheck size={16} color="#d97706" />
+                <span>Бұлттық жүйе күйі: Баптау қажет</span>
+              </div>
+              <p style={{ margin: "4px 0 0", fontSize: "11px", color: "#78350f" }}>
+                Vercel Production ортасында Supabase Auth айнымалылары (<code>NEXT_PUBLIC_SUPABASE_URL</code>) әлі орнатылмаған. Ресми бұлттық база арқылы кез келген құрылғыдан кіру үшін Vercel Environment Variables баптауына Supabase кілттерін қосу қажет.
+              </p>
+            </div>
+          )}
 
           <AuthForm nextPath="/app" mode="login" />
 
-          {!configured && (
+          {/* Dev Mode Only Preview: Not shown to real production users unless explicitly configured */}
+          {isDevOrDemoAllowed && !configured && (
             <div
               style={{
                 marginTop: "20px",
                 padding: "14px",
                 borderRadius: "8px",
                 background: "#f0f6f4",
-                border: "1px solid #d4e4df",
+                border: "1px dashed #246b78",
                 fontSize: "12px",
                 color: "#2c5258",
                 lineHeight: "1.6",
@@ -57,33 +109,26 @@ export default function LoginPage() {
             >
               <div style={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: 700, marginBottom: "4px" }}>
                 <ShieldCheck size={16} color="#246b78" />
-                <span>Мектеп ортасына кіру (Рөлдік панельдер)</span>
+                <span>Әзірлеушілерге арналған жергілікті орта (Dev Preview)</span>
               </div>
               <p style={{ margin: "4px 0 10px", fontSize: "11px", color: "#486a70" }}>
-                Серверлік жүйе конфигурацияланған ортада пайдаланушы профиліне сай тиісті кеңістік автоматты түрде ашылады. Қазір төмендегі рөлдердің бірімен тікелей кіре аласыз:
+                Жергілікті сынақ ортасында интерфейсті қарау сілтемелері:
               </p>
-              <Link
-                href="/app"
-                className="button button-blue"
-                style={{ width: "100%", minHeight: "38px", fontSize: "12px", textDecoration: "none", marginBottom: "8px" }}
-              >
-                Платформа жұмыс кеңістігіне өту <ArrowRight size={14} />
-              </Link>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "6px" }}>
                 <Link href="/app/student" className="button button-ghost" style={{ fontSize: "11px", minHeight: "32px", textDecoration: "none" }}>
-                  Оқушы панелі
+                  Оқушы
                 </Link>
                 <Link href="/app/teacher" className="button button-ghost" style={{ fontSize: "11px", minHeight: "32px", textDecoration: "none" }}>
-                  Мұғалім панелі
+                  Мұғалім
                 </Link>
                 <Link href="/app/parent" className="button button-ghost" style={{ fontSize: "11px", minHeight: "32px", textDecoration: "none" }}>
-                  Ата-ана панелі
+                  Ата-ана
                 </Link>
                 <Link href="/app/director" className="button button-ghost" style={{ fontSize: "11px", minHeight: "32px", textDecoration: "none" }}>
-                  Директор панелі
+                  Директор
                 </Link>
                 <Link href="/app/deputy" className="button button-ghost" style={{ fontSize: "11px", minHeight: "32px", textDecoration: "none", gridColumn: "1 / -1" }}>
-                  Директор орынбасары (Оқу ісі) панелі
+                  Директор орынбасары
                 </Link>
               </div>
             </div>

@@ -3,6 +3,26 @@
 import { useState, type FormEvent } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
+function translateAuthError(errorMsg: string): string {
+  const lower = errorMsg.toLowerCase();
+  if (lower.includes("invalid login credentials") || lower.includes("invalid_credentials")) {
+    return "Кіру мүмкін болмады: Email немесе құпиясөз қате енгізілді.";
+  }
+  if (lower.includes("email not confirmed")) {
+    return "Электрондық поштаңыз әлі расталмаған. Поштаңызды ашып, растау сілтемесін басыңыз.";
+  }
+  if (lower.includes("already registered") || lower.includes("user_already_exists")) {
+    return "Бұл email мекенжайымен пайдаланушы бұрын тіркелген. Кіру бетіне өтіңіз немесе құпиясөзді қалпына келтіріңіз.";
+  }
+  if (lower.includes("password should be at least")) {
+    return "Құпиясөз тым қысқа. Қауіпсіздік үшін кемінде 8 таңба енгізіңіз.";
+  }
+  if (lower.includes("rate limit") || lower.includes("too many requests")) {
+    return "Сұрау саны тым көп. Біраздан соң қайталап көріңіз.";
+  }
+  return errorMsg || "Авторизация кезінде қате орын алды. Деректерді тексеріңіз.";
+}
+
 export function AuthForm({
   nextPath = "/app",
   mode = "login",
@@ -19,12 +39,14 @@ export function AuthForm({
   const [subject, setSubject] = useState("");
   const [childInfo, setChildInfo] = useState("");
   const [message, setMessage] = useState("");
+  const [isSuccess, setIsSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const safeNextPath = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/app";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setIsSuccess(false);
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       setMessage("Email мекенжайын енгізіңіз.");
@@ -53,7 +75,7 @@ export function AuthForm({
     const client = createSupabaseBrowserClient();
     if (!client) {
       setMessage(
-        "Бұлттық авторизация конфигурацияланбаған (жергілікті демонстрациялық режим). Төмендегі рөлдік жұмыс кеңістігі сілтемелері арқылы тікелей кіріңіз."
+        "Назар аударыңыз: Vercel Production ортасында Supabase Auth әлі бапталмаған (NEXT_PUBLIC_SUPABASE_URL орнатылмаған). Бұлттық жүйеге кіру үшін жоба әкімшісі Vercel Environment Variables баптауларына Supabase кілттерін қосуы қажет."
       );
       return;
     }
@@ -76,32 +98,35 @@ export function AuthForm({
           password,
           options: {
             data: metadata,
+            emailRedirectTo: `${window.location.origin}/app`,
           },
         });
         if (result.error) {
-          setMessage(result.error.message || "Тіркелу кезінде қате орын алды. Деректерді тексеріңіз.");
+          setMessage(translateAuthError(result.error.message));
         } else {
-          setMessage("Тіркелу сұранысы қабылданды! Поштаңызды тексеріп, аккаунтты растаңыз.");
+          setIsSuccess(true);
+          setMessage("Тіркелу сәтті аяқталды! Растау хаты поштаңызға жолданды. Поштаңызды тексеріп, аккаунтыңызды растаңыз.");
         }
       } else if (currentMode === "recovery") {
         const result = await client.auth.resetPasswordForEmail(trimmedEmail, {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (result.error) {
-          setMessage(result.error.message || "Қалпына келтіру хатын жіберу мүмкін болмады.");
+          setMessage(translateAuthError(result.error.message));
         } else {
-          setMessage("Құпиясөзді қалпына келтіру сілтемесі поштаңызға жіберілді.");
+          setIsSuccess(true);
+          setMessage("Құпиясөзді қалпына келтіру сілтемесі поштаңызға сәтті жіберілді. Поштаңызды тексеріңіз.");
         }
       } else {
         const result = await client.auth.signInWithPassword({ email: trimmedEmail, password });
         if (result.error) {
-          setMessage("Кіру мүмкін болмады. Email немесе құпиясөз қате.");
+          setMessage(translateAuthError(result.error.message));
         } else {
           window.location.assign(safeNextPath);
         }
       }
     } catch {
-      setMessage("Күтпеген қате орын алды. Қайталап көріңіз.");
+      setMessage("Күтпеген желілік қате орын алды. Қайталап көріңіз.");
     } finally {
       setLoading(false);
     }
@@ -216,7 +241,7 @@ export function AuthForm({
         {currentMode === "login" && (
           <button
             type="button"
-            onClick={() => { setCurrentMode("recovery"); setMessage(""); }}
+            onClick={() => { setCurrentMode("recovery"); setMessage(""); setIsSuccess(false); }}
             style={{ background: "none", border: "none", color: "#246b78", cursor: "pointer", padding: 0, textDecoration: "underline" }}
           >
             Құпиясөзді ұмыттыңыз ба?
@@ -225,7 +250,7 @@ export function AuthForm({
         {currentMode === "recovery" && (
           <button
             type="button"
-            onClick={() => { setCurrentMode("login"); setMessage(""); }}
+            onClick={() => { setCurrentMode("login"); setMessage(""); setIsSuccess(false); }}
             style={{ background: "none", border: "none", color: "#246b78", cursor: "pointer", padding: 0, textDecoration: "underline" }}
           >
             ← Кіруге оралу
@@ -244,7 +269,7 @@ export function AuthForm({
       </button>
 
       {message && (
-        <p role="alert" style={{ marginTop: "12px", fontSize: "12px", color: message.includes("жіберілді") || message.includes("қабылданды") ? "#15803d" : "#b91c1c" }}>
+        <p role="alert" style={{ marginTop: "12px", fontSize: "12px", color: isSuccess ? "#15803d" : "#b91c1c", lineHeight: "1.5" }}>
           {message}
         </p>
       )}
