@@ -13,7 +13,7 @@ const fieldStyle = { width:"100%",padding:"10px 12px",border:"1px solid var(--bo
 async function verifiedUser() {
   const client = await createSupabaseServerClient();
   const user = client ? (await client.auth.getUser()).data.user : null;
-  if (!user) redirect("/login");
+  if (!user || !user.email_confirmed_at) redirect("/login");
   return user;
 }
 async function submitEnrollment(form: FormData) {
@@ -55,15 +55,16 @@ export default async function OnboardingPage({searchParams}:{searchParams:Promis
   const {data:p,error:profileError}=await db.from("profiles").select("user_id,school_id,role,first_name,last_name,is_active,is_teacher_approved,onboarding_required").eq("user_id",user.id).maybeSingle();
   if(profileError||!p) return <main className="login-shell"><section className="login-panel"><h1>Профиль табылмады</h1><p>Әкімшіге хабарласыңыз.</p><Link href="/login">Кіруге оралу</Link></section></main>;
   const admin=p.is_active&&!p.onboarding_required&&["DIRECTOR","DEPUTY"].includes(p.role);
-  const {data:req}=await db.from("enrollment_requests").select("*").eq("user_id",user.id).maybeSingle();
-  const {data:schools}=await db.from("schools").select("id,name").order("name");
-  const {count:membership}=await db.from("class_memberships").select("class_id",{count:"exact",head:true}).eq("student_id",user.id);
-  const eligible=p.onboarding_required||(p.is_active&&p.role==="STUDENT"&&!membership);
-  const {data:requests}=admin?await db.from("enrollment_requests").select("id,requested_role,full_name,details,status,submitted_at").eq("school_id",p.school_id).eq("status","PENDING").order("submitted_at"):{data:[]};
+  const {data:req,error:requestError}=await db.from("enrollment_requests").select("*").eq("user_id",user.id).maybeSingle();
+  const {data:schools,error:schoolError}=await db.from("schools").select("id,name").order("name");
+  const {count:membership,error:membershipError}=await db.from("class_memberships").select("class_id",{count:"exact",head:true}).eq("student_id",user.id);
+  const eligible=p.onboarding_required||(p.is_active&&p.role==="STUDENT"&&!membershipError&&!membership);
+  const {data:requests,error:reviewListError}=admin?await db.from("enrollment_requests").select("id,requested_role,full_name,details,status,submitted_at").eq("school_id",p.school_id).eq("status","PENDING").order("submitted_at"):{data:[],error:null};
   const {data:children}=admin?await db.from("profiles").select("user_id,first_name,last_name").eq("school_id",p.school_id).eq("role","STUDENT").eq("is_active",true).eq("onboarding_required",false):{data:[]};
   const {data:subjects}=admin?await db.from("subjects").select("id,name").eq("school_id",p.school_id).is("archived_at",null):{data:[]};
   const {data:classes}=admin?await db.from("classes").select("id,name,academic_year,join_code").eq("school_id",p.school_id).is("archived_at",null):{data:[]};
   const errors:Record<string,string>={setup:"Сынып немесе пән сақталмады. Мәліметтерді тексеріңіз.",class:"Сынып коды жарамсыз. Мектепті және кодты тексеріңіз.",exists:"Өтінім бұрын берілген.",submit:"Өтінім қабылданбады. Деректерді тексеріңіз.",review:"Шешім сақталмады. Рұқсатты, пәнді немесе оқушыны тексеріңіз."};
+  if(requestError||schoolError||membershipError||reviewListError) return <main className="login-shell"><section className="login-panel"><h1>Мектеп деректерін жүктеу мүмкін болмады</h1><p>Қайта ашып көріңіз. Мәселе қайталанса, әкімшіге хабарласыңыз.</p><Link href="/onboarding">Қайта жүктеу</Link></section></main>;
   return <main className="demo-page"><div className="login-shell" style={{padding:"32px 16px"}}><section className="login-panel" style={{width:"min(720px,100%)",padding:28}}>
     <Link className="brand" href="/">Mektep<span className="brand-light">AI</span></Link>
     <p style={{fontSize:12,color:"#67818b"}}>1. Аккаунт расталды · 2. Мектеп пен рөл · 3. Мақұлдау</p>
@@ -97,7 +98,7 @@ export default async function OnboardingPage({searchParams}:{searchParams:Promis
         {p.role==="DIRECTOR"||!["DIRECTOR","DEPUTY"].includes(r.requested_role)?<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="button button-blue" name="decision" value="approve">Мақұлдау</button><button className="button button-ghost" name="decision" value="reject">Қабылдамау</button></div>:<p>Тек директор шеше алады.</p>}
       </form>)}
       <Link href={defaultRouteForRole(p.role as UserRole)}>Кабинетке оралу</Link>
-    </>:req?.status==="PENDING"?<div role="status" style={{padding:16,borderRadius:10,background:"#eff6ff",color:"#23404a"}}><h2>Өтінім қаралуда</h2><p>Таңдалған рөл: {labels[req.requested_role]}. Мектеп әкімшісі мақұлдаған соң кабинет ашылады.</p><Link href="/onboarding">Мәртебені жаңарту</Link></div>
+    </>:req?.status==="PENDING"?<div role="status" style={{padding:16,borderRadius:10,background:"#eff6ff",color:"#23404a"}}><h2>Өтінім қаралуда</h2><p>Таңдалған рөл: {labels[req.requested_role]}. Мектеп әкімшісі мақұлдаған соң кабинет ашылады. Егер мектепте әлі директор болмаса, платформаның иесі алдымен директорды бекітуі керек.</p><Link className="button button-ghost" href="/auth/continue">Мәртебені жаңарту және кабинетке өту</Link></div>
       :eligible?<form action={submitEnrollment} className="auth-form">
         {req?.status==="REJECTED"&&<p>Өтінім қабылданбады: {req.review_note||"Мектеп әкімшісіне хабарласыңыз."} Қайта өтінім бере аласыз.</p>}
         <label>Толық аты-жөніңіз<input name="name" defaultValue={p.first_name+" "+p.last_name} minLength={2} maxLength={160} required/></label>
