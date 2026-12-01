@@ -37,18 +37,21 @@ Deno.serve(async(req:Request)=>{
       ]);
       if(request.error||schools.error||membership.error){console.error("enrollment load failed",request.error?.code,schools.error?.code,membership.error?.code);return json({error:"BACKEND_UNAVAILABLE"},503);}
       const eligible=p.onboarding_required||(p.is_active&&p.role==="STUDENT"&&!membership.count);
-      let requests:any[]=[],children:any[]=[],subjects:any[]=[],classes:any[]=[];
+      let requests:any[]=[],children:any[]=[],subjects:any[]=[],classes:any[]=[],teachers:any[]=[],teacherClasses:any[]=[],teacherSubjects:any[]=[];
       if(admin){
-        const [r,c,s,k]=await Promise.all([
+        const [r,c,s,k,t,tc,ts]=await Promise.all([
           db.from("enrollment_requests").select("id,requested_role,full_name,details,status,submitted_at").eq("school_id",p.school_id).eq("status","PENDING").order("submitted_at"),
           db.from("profiles").select("user_id,first_name,last_name").eq("school_id",p.school_id).eq("role","STUDENT").eq("is_active",true).eq("onboarding_required",false),
           db.from("subjects").select("id,name").eq("school_id",p.school_id).is("archived_at",null),
           db.from("classes").select("id,name,academic_year,join_code").eq("school_id",p.school_id).is("archived_at",null),
+          db.from("profiles").select("user_id,first_name,last_name").eq("school_id",p.school_id).eq("role","TEACHER").eq("is_active",true).eq("is_teacher_approved",true).eq("onboarding_required",false),
+          db.from("teacher_classes").select("teacher_id,class_id,classes!inner(school_id)").eq("classes.school_id",p.school_id),
+          db.from("teacher_subjects").select("teacher_id,subject_id,subjects!inner(school_id)").eq("subjects.school_id",p.school_id),
         ]);
-        if(r.error||c.error||s.error||k.error)return json({error:"BACKEND_UNAVAILABLE"},503);
-        requests=r.data||[];children=c.data||[];subjects=s.data||[];classes=k.data||[];
+        if(r.error||c.error||s.error||k.error||t.error||tc.error||ts.error)return json({error:"BACKEND_UNAVAILABLE"},503);
+        requests=r.data||[];children=c.data||[];subjects=s.data||[];classes=k.data||[];teachers=t.data||[];teacherClasses=tc.data||[];teacherSubjects=ts.data||[];
       }
-      return json({p,admin,eligible,req:request.data,schools:eligible?schools.data||[]:[],requests,children,subjects,classes});
+      return json({p,admin,eligible,req:request.data,schools:eligible?schools.data||[]:[],requests,children,subjects,classes,teachers,teacherClasses,teacherSubjects});
     }
     if(body.action==="submit"){
       const role=str(body.role),name=str(body.name),details=str(body.details);
@@ -64,8 +67,18 @@ Deno.serve(async(req:Request)=>{
       const {error}=await db.rpc("review_enrollment",{p_actor:user.id,p_request:body.request,p_approve:body.decision==="approve",p_note:str(body.note).slice(0,240),p_child:child,p_subject:subject});
       return error?json({error:"review"},400):json({ok:true});
     }
+    if(body.action==="assign_academic"){
+      if(!admin||!uuid(body.teacher)||!uuid(body.target)||!["class","subject"].includes(body.kind))return json({error:"FORBIDDEN"},403);
+      const {data:teacher,error:te}=await db.from("profiles").select("user_id").eq("user_id",body.teacher).eq("school_id",p.school_id).eq("role","TEACHER").eq("is_active",true).eq("is_teacher_approved",true).eq("onboarding_required",false).maybeSingle();
+      const kind=body.kind as "class"|"subject";
+      const {data:target,error:ta}=await db.from(kind==="class"?"classes":"subjects").select("id").eq("id",body.target).eq("school_id",p.school_id).is("archived_at",null).maybeSingle();
+      if(te||ta)return json({error:"BACKEND_UNAVAILABLE"},503);
+      if(!teacher||!target)return json({error:"FORBIDDEN"},403);
+      const result=kind==="class"?await db.from("teacher_classes").upsert({teacher_id:teacher.user_id,class_id:target.id},{onConflict:"teacher_id,class_id",ignoreDuplicates:true}):await db.from("teacher_subjects").upsert({teacher_id:teacher.user_id,subject_id:target.id},{onConflict:"teacher_id,subject_id",ignoreDuplicates:true});
+      return result.error?json({error:"assign"},400):json({ok:true});
+    }
     if(body.action==="setup"){
-      if(!admin||p.role!=="DIRECTOR")return json({error:"FORBIDDEN"},403);
+      if(!admin)return json({error:"FORBIDDEN"},403);
       const name=str(body.name),kind=str(body.kind),year=str(body.year);
       if(name.length<1||name.length>80||!["class","subject"].includes(kind)||(kind==="class"&&!/^\d{4}-\d{4}$/.test(year)))return json({error:"setup"},400);
       const code=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,"0")).join("");

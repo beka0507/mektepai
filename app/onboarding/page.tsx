@@ -17,6 +17,9 @@ type Snapshot = {
   children:{user_id:string;first_name:string;last_name:string}[];
   subjects:{id:string;name:string}[];
   classes:{id:string;name:string;academic_year:string;join_code:string|null}[];
+  teachers?:{user_id:string;first_name:string;last_name:string}[];
+  teacherClasses?:{teacher_id:string;class_id:string}[];
+  teacherSubjects?:{teacher_id:string;subject_id:string}[];
 };
 async function verifiedUser() {
   const client = await createSupabaseServerClient();
@@ -56,13 +59,18 @@ async function setupSchool(form:FormData) {
   const result=await gateway({action:"setup",kind:String(form.get("kind")||""),name:String(form.get("name")||""),year:String(form.get("year")||"")});
   redirect("/onboarding?"+(result.code?"error=setup":"done=1"));
 }
+async function assignAcademic(form:FormData){
+  "use server";
+  const result=await gateway({action:"assign_academic",teacher:String(form.get("teacher")||""),kind:String(form.get("kind")||""),target:String(form.get("target")||"")});
+  redirect("/onboarding?"+(result.code?"error=assign":"done=1"));
+}
 export default async function OnboardingPage({searchParams}:{searchParams:Promise<{error?:string;done?:string}>}) {
   const {user}=await verifiedUser();
   const params=await searchParams;
   const {data:snapshot,code}=await gateway<Snapshot>({action:"load"});
   if(!snapshot) return <main className="login-shell"><section className="login-panel"><h1>{code==="PROFILE_MISSING"?"Аккаунт профилі әлі дайын емес":"Мектеп деректерін жүктеу мүмкін болмады"}</h1><p>Google аккаунтыңыз расталды. Қайта ашып көріңіз.</p><Link className="button button-blue" href="/onboarding">Қайта жүктеу</Link><form action="/api/auth/signout" method="POST"><button className="button button-ghost">Аккаунттан шығу</button></form></section></main>;
-  const {p,admin,eligible,req,schools,requests,children,subjects,classes}=snapshot;
-  const errors:Record<string,string>={setup:"Сынып немесе пән сақталмады. Мәліметтерді тексеріңіз.",class:"Сынып коды жарамсыз. Мектепті және кодты тексеріңіз.",exists:"Өтінім бұрын берілген.",submit:"Өтінім қабылданбады. Деректерді тексеріңіз.",review:"Шешім сақталмады. Рұқсатты, пәнді немесе оқушыны тексеріңіз."};
+  const {p,admin,eligible,req,schools,requests,children,subjects,classes,teachers=[],teacherClasses=[],teacherSubjects=[]}=snapshot;
+  const errors:Record<string,string>={assign:"Пән немесе сынып бекітілмеді. Таңдалған мәліметтерді тексеріңіз.",setup:"Сынып немесе пән сақталмады. Мәліметтерді тексеріңіз.",class:"Сынып коды жарамсыз. Мектепті және кодты тексеріңіз.",exists:"Өтінім бұрын берілген.",submit:"Өтінім қабылданбады. Деректерді тексеріңіз.",review:"Шешім сақталмады. Рұқсатты, пәнді немесе оқушыны тексеріңіз."};
   return <main className="demo-page"><div className="login-shell" style={{padding:"32px 16px"}}><section className="login-panel" style={{width:"min(720px,100%)",padding:28}}>
     <Link className="brand" href="/">Mektep<span className="brand-light">AI</span></Link>
     <p style={{fontSize:12,color:"#67818b"}}>1. Аккаунт расталды · 2. Мектеп пен рөл · 3. Мақұлдау</p>
@@ -70,8 +78,8 @@ export default async function OnboardingPage({searchParams}:{searchParams:Promis
     {params.error&&<p role="alert" style={{color:"#b91c1c"}}>{errors[params.error]||errors.submit}</p>}
     {params.done&&<p role="status" style={{color:"#15803d"}}>Шешім сақталды.</p>}
     {admin?<><p>Тек өз мектебіңіздің өтінімдері көрсетіледі. Адамның рөлі мен құжаттарын тексеріп, шешім қабылдаңыз.</p>
-      {p.role==="DIRECTOR"&&<details style={{border:"1px solid #d7e2e7",borderRadius:10,padding:16,margin:"16px 0"}}>
-        <summary><strong>Мектепті бастапқы баптау: сыныптар мен пәндер</strong></summary>
+      {admin&&<details open style={{border:"1px solid #d7e2e7",borderRadius:10,padding:16,margin:"16px 0"}}>
+        <summary><strong>Мектеп құрылымы: нақты сыныптар мен пәндер</strong></summary>
         <form action={setupSchool} className="auth-form" style={{marginTop:16}}>
           <input type="hidden" name="kind" value="class"/>
           <label>Сынып атауы<input name="name" placeholder="7А" required maxLength={80}/></label>
@@ -86,6 +94,21 @@ export default async function OnboardingPage({searchParams}:{searchParams:Promis
         </form>
         <p>{subjects?.map(t=>t.name).join(", ")||"Пәндер әлі қосылмаған"}</p>
       </details>}
+      <section style={{border:"1px solid var(--line)",borderRadius:10,padding:16,margin:"16px 0"}}>
+        <h2>Мұғалімдердің оқу жүктемесі</h2>
+        {!teachers.length&&<p>Әзірге мақұлданған мұғалім жоқ. Алдымен мұғалімнің өтінімін қабылдаңыз.</p>}
+        {teachers.map(t=><div key={t.user_id} style={{padding:"12px 0",borderTop:"1px solid var(--line)"}}>
+          <strong>{t.first_name} {t.last_name}</strong>
+          <p>Сыныптары: {classes.filter(c=>teacherClasses.some(x=>x.teacher_id===t.user_id&&x.class_id===c.id)).map(c=>c.name).join(", ")||"Бекітілмеген"}</p>
+          <p>Пәндері: {subjects.filter(c=>teacherSubjects.some(x=>x.teacher_id===t.user_id&&x.subject_id===c.id)).map(c=>c.name).join(", ")||"Бекітілмеген"}</p>
+          {([["class","Сынып",classes],["subject","Пән",subjects]] as const).map(([kind,label,items])=><form key={kind} action={assignAcademic} className="auth-form" style={{marginTop:8}}>
+            <input type="hidden" name="teacher" value={t.user_id}/><input type="hidden" name="kind" value={kind}/>
+            <label>{label}<select name="target" required style={fieldStyle}><option value="">Таңдаңыз</option>{items.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+            <button className="button button-ghost" disabled={!items.length}>{label} бекіту</button>
+          </form>)}
+        </div>)}
+      </section>
+      <h2>Тіркелу өтінімдері</h2>
       {!requests?.length&&<p>Қаралатын өтінім жоқ.</p>}
       {requests?.map(r=><form action={review} className="auth-form" key={r.id} style={{border:"1px solid #d7e2e7",borderRadius:10,padding:16,margin:"16px 0"}}>
         <strong>{r.full_name} — {labels[r.requested_role]}</strong><p>{r.details}</p>

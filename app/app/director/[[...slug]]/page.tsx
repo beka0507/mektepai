@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { BarChart3, BookOpenCheck, FileClock, ShieldAlert, UsersRound, Users } from "lucide-react";
 import { getAdminOverview } from "@/services/admin/overview";
 import { getSchoolSchedule } from "@/services/schedule";
@@ -45,7 +46,8 @@ const names: Record<string, string> = {
 export default async function DirectorPage({ params }: { params: Promise<{ slug?: string[] }> }) {
   const { slug = [] } = await params;
   const section = slug.join("/");
-  const { data } = await getAdminOverview("DIRECTOR");
+  const { data, source } = await getAdminOverview("DIRECTOR");
+  if(source==="supabase"&&["classes","teachers","subjects"].includes(section))redirect("/onboarding");
   if (!section) return <Dashboard data={data} />;
 
   const title = names[section] ?? "Director бөлімі";
