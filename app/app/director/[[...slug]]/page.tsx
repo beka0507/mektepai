@@ -405,9 +405,9 @@ function Dashboard({ data }: { data: Awaited<ReturnType<typeof getAdminOverview>
           ["Оқушылар", data.stats.students],
           ["Мұғалімдер", data.stats.teachers],
           ["Сыныптар", data.stats.classes],
-          ["Қатысу", `${data.stats.attendance}%`],
+          ["Қатысу", data.stats.attendance===null?"—":`${data.stats.attendance}%`],
           ["Белсенді оқушылар", data.stats.activeStudents],
-          ["Teacher activity", `${data.stats.teacherActivity}%`],
+          ["Teacher activity", data.stats.teacherActivity===null?"—":`${data.stats.teacherActivity}%`],
         ].map(([label, value]) => (
           <article className="demo-panel" key={String(label)}>
             <b>{label}</b>

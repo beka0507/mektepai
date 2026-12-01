@@ -83,7 +83,7 @@ export async function getParentChildOverview(id: string, targetParentId?: string
   if (!child) return { source, overview: null };
 
   const [scheduleRes, gradesRes, assignmentsRes, attendanceRes, progressRes] = await Promise.all([
-    getStudentSchedule(),
+    getStudentSchedule(id),
     getStudentGrades(id),
     getStudentAssignments(id),
     getStudentAttendance(id),

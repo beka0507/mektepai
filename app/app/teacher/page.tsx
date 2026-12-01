@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ClipboardCheck, FileText, Sparkles, UsersRound } from "lucide-react";
+import { getTeacherSchedule } from "@/services/schedule";
 import { getTeacherOverview } from "@/services/teachers/overview";
 
 export const metadata: Metadata = { title: "Мұғалім панелі" };
 
 export default async function TeacherDashboard() {
   const { data } = await getTeacherOverview();
-  const todayDateStr = new Date().toISOString().slice(0, 10);
-  const todayLessons = data.lessons.filter((lesson) => lesson.startsAt.startsWith(todayDateStr));
-  const activeLessons = todayLessons.length > 0 ? todayLessons : data.lessons.slice(0, 2);
+  const {entries}=await getTeacherSchedule();
+  const day=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:"Asia/Almaty"}).format(new Date()))+1;
+  const activeLessons=entries.filter(e=>e.weekday===day&&e.status!=="cancelled").map(e=>({...e,title:e.subject}));
 
   return (
     <>
@@ -47,9 +48,10 @@ export default async function TeacherDashboard() {
         <section className="demo-panel">
           <h2>Бүгінгі сабақтар</h2>
           <p className="panel-caption">Сабақ, сынып және кабинет</p>
+          {activeLessons.length===0&&<p className="studio-empty">Бүгін сабақ жоқ.</p>}
           {activeLessons.map((lesson) => (
             <div className="schedule-row" key={lesson.id}>
-              <time>{lesson.startsAt.slice(11, 16)}</time>
+              <time>{lesson.startsAt}</time>
               <i />
               <span>
                 <b>{lesson.title}</b>

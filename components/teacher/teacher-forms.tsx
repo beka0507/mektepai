@@ -3,15 +3,15 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-export function TeacherActionForm({ kind }: { kind: "assignment" | "attendance" | "material" }) {
+export function TeacherActionForm({ kind, subjects, classes }: { kind: "assignment" | "attendance" | "material"; subjects?:string[];classes?:string[] }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   // Assignment state
   const [assignTitle, setAssignTitle] = useState("");
-  const [assignSubject, setAssignSubject] = useState("Информатика");
-  const [assignClass, setAssignClass] = useState("8А");
+  const [assignSubject, setAssignSubject] = useState(subjects?.[0]??"Информатика");
+  const [assignClass, setAssignClass] = useState(classes?.[0]??"8А");
   const [assignDesc, setAssignDesc] = useState("");
   const [assignDue, setAssignDue] = useState("");
 
@@ -97,19 +97,13 @@ export function TeacherActionForm({ kind }: { kind: "assignment" | "attendance" 
         <label>
           Пән
           <select value={assignSubject} onChange={(e) => setAssignSubject(e.target.value)}>
-            <option value="Информатика">Информатика</option>
-            <option value="Физика">Физика</option>
-            <option value="Математика">Математика</option>
-            <option value="Қазақ тілі">Қазақ тілі</option>
-            <option value="Робототехника">Робототехника</option>
+            {(subjects??["Информатика","Физика","Математика","Қазақ тілі","Робототехника"]).map(v=><option key={v} value={v}>{v}</option>)}
           </select>
         </label>
         <label>
           Сынып
           <select value={assignClass} onChange={(e) => setAssignClass(e.target.value)}>
-            <option value="8А">8А сыныбы</option>
-            <option value="9А">9А сыныбы</option>
-            <option value="10А">10А сыныбы</option>
+            {(classes??["8А","9А","10А"]).map(v=><option key={v} value={v}>{v}</option>)}
           </select>
         </label>
         <label>
@@ -129,7 +123,7 @@ export function TeacherActionForm({ kind }: { kind: "assignment" | "attendance" 
             onChange={(e) => setAssignDue(e.target.value)}
           />
         </label>
-        <button className="button button-blue" type="submit" disabled={loading || !assignTitle.trim()}>
+        <button className="button button-blue" type="submit" disabled={loading || !assignTitle.trim() || subjects?.length===0 || classes?.length===0}>
           {loading ? "Сақталуда..." : "Тапсырманы жариялау"}
         </button>
         {message && <p role="status" className="profile-message">{message}</p>}
