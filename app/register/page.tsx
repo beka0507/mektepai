@@ -37,7 +37,7 @@ export default function RegisterPage() {
             Платформаға тіркелу
           </h1>
           <p style={{ color: "#687a7d", fontSize: "13px", margin: "0 0 20px", lineHeight: "1.6" }}>
-            Мектептің цифрлық ортасына қосылу үшін тиісті рөлге сай сұраныс жіберіңіз.
+            Алдымен Google немесе Email арқылы аккаунт ашыңыз. Келесі қадамда мектеп пен рөлді таңдап, өтінім жібересіз.
           </p>
 
           <div
@@ -56,7 +56,7 @@ export default function RegisterPage() {
             <div style={{ display: "flex", alignItems: "start", gap: "10px" }}>
               <GraduationCap size={16} color="#246b78" style={{ marginTop: "2px", flexShrink: 0 }} />
               <div>
-                <b style={{ color: "#162c37" }}>Оқушы:</b> Мектеп сыныбының шақыру коды (Join Code) арқылы сыныпқа қосылады.
+                <b style={{ color: "#162c37" }}>Оқушы:</b> Сынып кодын енгізіп, мектеп әкімшілігінің мақұлдауын күтеді.
               </div>
             </div>
             <div style={{ display: "flex", alignItems: "start", gap: "10px" }}>
@@ -68,13 +68,13 @@ export default function RegisterPage() {
             <div style={{ display: "flex", alignItems: "start", gap: "10px" }}>
               <Users size={16} color="#246b78" style={{ marginTop: "2px", flexShrink: 0 }} />
               <div>
-                <b style={{ color: "#162c37" }}>Ата-ана:</b> Балаға байланысу сұрауын жібереді, сынып жетекшісі растайды.
+                <b style={{ color: "#162c37" }}>Ата-ана:</b> Балаға байланысу сұрауын жібереді, мектеп әкімшілігі растайды.
               </div>
             </div>
             <div style={{ display: "flex", alignItems: "start", gap: "10px", paddingTop: "6px", borderTop: "1px solid #e1ebe7" }}>
               <Lock size={15} color="#8a5340" style={{ marginTop: "2px", flexShrink: 0 }} />
               <div style={{ fontSize: "11px", color: "#6e4b3e" }}>
-                <b>Ескерту:</b> Мектеп директоры мен орынбасарларының аккаунттары ашық тіркелу арқылы емес, мектептің бастапқы цифрландыру хаттамасы арқылы жасақталады.
+                <b>Ескерту:</b> Директор мен орынбасар рөлдерін қолданыстағы директор бекітеді. Алғашқы директорды платформа иесі растайды.
               </div>
             </div>
           </div>
