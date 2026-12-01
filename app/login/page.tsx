@@ -47,6 +47,12 @@ export default async function LoginPage({
             Мектептің цифрлық білім беру ортасына жеке аккаунтыңыз арқылы кіріңіз.
           </p>
 
+          {params?.error === "oauth_failed" && (
+            <p role="alert" style={{ marginBottom: "16px", color: "#b91c1c", fontSize: "12px" }}>
+              Google арқылы авторизация аяқталмады. Қайта кіріп көріңіз.
+            </p>
+          )}
+
           {authRequiredError && (
             <div
               style={{
