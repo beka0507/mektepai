@@ -44,6 +44,33 @@ export function AuthForm({
 
   const safeNextPath = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/app";
 
+  async function signInWithGoogle() {
+    setMessage("");
+    setIsSuccess(false);
+    const client = createSupabaseBrowserClient();
+    if (!client) {
+      setMessage("Авторизация қызметі қолжетімсіз.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error } = await client.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: new URL("/auth/callback", window.location.origin).toString(),
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) {
+        setMessage(translateAuthError(error.message));
+        setLoading(false);
+      }
+    } catch {
+      setMessage("Google арқылы кіру мүмкін болмады. Қайталап көріңіз.");
+      setLoading(false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsSuccess(false);
@@ -267,6 +294,23 @@ export function AuthForm({
           ? "Тіркелуге өтінім беру"
           : "Қалпына келтіру сілтемесін жіберу"}
       </button>
+
+      {currentMode === "login" && (
+        <>
+          <div style={{ textAlign: "center", margin: "12px 0", color: "var(--muted, #687a7d)", fontSize: "12px" }}>
+            немесе
+          </div>
+          <button className="button button-ghost" type="button" disabled={loading}
+            onClick={() => void signInWithGoogle()}
+            style={{ width: "100%", minHeight: "42px", display: "flex", alignItems: "center", justifyContent: "center", gap: "10px" }}>
+            <span aria-hidden="true" style={{ color: "#4285F4", fontWeight: 700, fontSize: "18px" }}>G</span>
+            Google арқылы кіру
+          </button>
+          <p style={{ fontSize: "11px", color: "var(--muted, #687a7d)", margin: "8px 0 0" }}>
+            Жаңа Google аккаунты оқушы профилін ашады. Басқа рөлді мектеп әкімшісі бекітеді.
+          </p>
+        </>
+      )}
 
       {message && (
         <p role="alert" style={{ marginTop: "12px", fontSize: "12px", color: isSuccess ? "#15803d" : "#b91c1c", lineHeight: "1.5" }}>
