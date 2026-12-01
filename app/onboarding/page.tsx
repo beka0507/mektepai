@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -34,6 +35,19 @@ async function review(form: FormData) {
   });
   redirect("/onboarding?"+(error?"error=review":"done=1"));
 }
+async function setupSchool(form:FormData) {
+  "use server";
+  const user=await verifiedUser();
+  const db=createServiceClient();
+  const {data:admin}=await db.from("profiles").select("school_id,role,is_active,onboarding_required").eq("user_id",user.id).maybeSingle();
+  if(!admin?.is_active||admin.onboarding_required||admin.role!=="DIRECTOR") redirect("/onboarding?error=setup");
+  const name=String(form.get("name")||"").trim();
+  const kind=String(form.get("kind")||"");
+  const year=String(form.get("year")||"").trim();
+  if(name.length<1||name.length>80||!["class","subject"].includes(kind)||(kind==="class"&&!/^\\d{4}-\\d{4}$/.test(year))) redirect("/onboarding?error=setup");
+  const result=kind==="class"?await db.from("classes").insert({school_id:admin.school_id,name,academic_year:year,join_code:randomBytes(12).toString("hex")}):await db.from("subjects").insert({school_id:admin.school_id,name});
+  redirect("/onboarding?"+(result.error?"error=setup":"done=1"));
+}
 export default async function OnboardingPage({searchParams}:{searchParams:Promise<{error?:string;done?:string}>}) {
   const user = await verifiedUser();
   const db = createServiceClient();
@@ -48,7 +62,8 @@ export default async function OnboardingPage({searchParams}:{searchParams:Promis
   const {data:requests}=admin?await db.from("enrollment_requests").select("id,requested_role,full_name,details,status,submitted_at").eq("school_id",p.school_id).eq("status","PENDING").order("submitted_at"):{data:[]};
   const {data:children}=admin?await db.from("profiles").select("user_id,first_name,last_name").eq("school_id",p.school_id).eq("role","STUDENT").eq("is_active",true).eq("onboarding_required",false):{data:[]};
   const {data:subjects}=admin?await db.from("subjects").select("id,name").eq("school_id",p.school_id).is("archived_at",null):{data:[]};
-  const errors:Record<string,string>={class:"Сынып коды жарамсыз. Мектепті және кодты тексеріңіз.",exists:"Өтінім бұрын берілген.",submit:"Өтінім қабылданбады. Деректерді тексеріңіз.",review:"Шешім сақталмады. Рұқсатты, пәнді немесе оқушыны тексеріңіз."};
+  const {data:classes}=admin?await db.from("classes").select("id,name,academic_year,join_code").eq("school_id",p.school_id).is("archived_at",null):{data:[]};
+  const errors:Record<string,string>={setup:"Сынып немесе пән сақталмады. Мәліметтерді тексеріңіз.",class:"Сынып коды жарамсыз. Мектепті және кодты тексеріңіз.",exists:"Өтінім бұрын берілген.",submit:"Өтінім қабылданбады. Деректерді тексеріңіз.",review:"Шешім сақталмады. Рұқсатты, пәнді немесе оқушыны тексеріңіз."};
   return <main className="demo-page"><div className="login-shell" style={{padding:"32px 16px"}}><section className="login-panel" style={{width:"min(720px,100%)",padding:28}}>
     <Link className="brand" href="/">Mektep<span className="brand-light">AI</span></Link>
     <p style={{fontSize:12,color:"#67818b"}}>1. Аккаунт расталды · 2. Мектеп пен рөл · 3. Мақұлдау</p>
@@ -56,6 +71,22 @@ export default async function OnboardingPage({searchParams}:{searchParams:Promis
     {params.error&&<p role="alert" style={{color:"#b91c1c"}}>{errors[params.error]||errors.submit}</p>}
     {params.done&&<p role="status" style={{color:"#15803d"}}>Шешім сақталды.</p>}
     {admin?<><p>Тек өз мектебіңіздің өтінімдері көрсетіледі. Адамның рөлі мен құжаттарын тексеріп, шешім қабылдаңыз.</p>
+      {p.role==="DIRECTOR"&&<details style={{border:"1px solid #d7e2e7",borderRadius:10,padding:16,margin:"16px 0"}}>
+        <summary><strong>Мектепті бастапқы баптау: сыныптар мен пәндер</strong></summary>
+        <form action={setupSchool} className="auth-form" style={{marginTop:16}}>
+          <input type="hidden" name="kind" value="class"/>
+          <label>Сынып атауы<input name="name" placeholder="7А" required maxLength={80}/></label>
+          <label>Оқу жылы<input name="year" placeholder="2026-2027" pattern="[0-9]{4}-[0-9]{4}" required/></label>
+          <button className="button button-blue">Сынып құру және код алу</button>
+        </form>
+        {classes?.map(c=><p key={c.id}><strong>{c.name} ({c.academic_year})</strong> · Шақыру коды: <code style={{overflowWrap:"anywhere"}}>{c.join_code||"Код жоқ"}</code></p>)}
+        <form action={setupSchool} className="auth-form" style={{marginTop:20}}>
+          <input type="hidden" name="kind" value="subject"/>
+          <label>Пән атауы<input name="name" placeholder="Математика" required maxLength={80}/></label>
+          <button className="button button-ghost">Пән қосу</button>
+        </form>
+        <p>{subjects?.map(t=>t.name).join(", ")||"Пәндер әлі қосылмаған"}</p>
+      </details>}
       {!requests?.length&&<p>Қаралатын өтінім жоқ.</p>}
       {requests?.map(r=><form action={review} className="auth-form" key={r.id} style={{border:"1px solid #d7e2e7",borderRadius:10,padding:16,margin:"16px 0"}}>
         <strong>{r.full_name} — {labels[r.requested_role]}</strong><p>{r.details}</p>
@@ -73,7 +104,7 @@ export default async function OnboardingPage({searchParams}:{searchParams:Promis
         <label>Мектеп<select name="school" style={fieldStyle} defaultValue={p.school_id} required>{schools?.filter(s=>p.onboarding_required||s.id===p.school_id).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <label>Рөл<select name="role" style={fieldStyle} defaultValue="STUDENT">{Object.entries(labels).map(([r,l])=><option key={r} value={r}>{l}</option>)}</select></label>
         <label>Рөлге қажетті мәлімет<input name="details" maxLength={240} required placeholder="Сынып коды / пән / баланың аты-жөні / қызметіңіз"/></label>
-        <p style={{fontSize:12}}>Оқушы — сыныптың нақты шақыру кодын енгізеді. Мұғалім — пәнін, ата-ана — баласының аты-жөнін, әкімшілік рөл — қызметін көрсетеді. Директор мен завуч рөлін тек қолданыстағы директор бекіте алады.</p>
+        <p style={{fontSize:12}}>Оқушы — сыныптың нақты шақыру кодын енгізеді. Мұғалім — пәнін, ата-ана — баласының аты-жөнін, әкімшілік рөл — қызметін көрсетеді. Завуч пен директор өтінімін қолданыстағы директор қарайды. Егер мектепте директор жоқ болса, алғашқы директорды платформа иесі растайды.</p>
         <button className="button button-blue" type="submit">Өтінім жіберу</button>
       </form>:p.is_active&&(!p.onboarding_required)&&(p.role!=="TEACHER"||p.is_teacher_approved)?<><p>Рөліңіз: {labels[p.role]}. Аккаунт бекітілген.</p><Link className="button button-blue" href={defaultRouteForRole(p.role as UserRole)}>Жеке кабинетке өту</Link></>:<p>Аккаунтқа рұқсат берілмеген. Мектеп әкімшісіне хабарласыңыз.</p>}
     <form action="/api/auth/signout" method="POST" style={{marginTop:20}}><button className="button button-ghost">Шығу</button></form>
