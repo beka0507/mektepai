@@ -125,14 +125,14 @@ export function AuthForm({
           password,
           options: {
             data: metadata,
-            emailRedirectTo: `${window.location.origin}/app`,
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
           },
         });
         if (result.error) {
           setMessage(translateAuthError(result.error.message));
         } else {
           setIsSuccess(true);
-          setMessage("Тіркелу сәтті аяқталды! Растау хаты поштаңызға жолданды. Поштаңызды тексеріп, аккаунтыңызды растаңыз.");
+          setMessage("Егер бұл жаңа аккаунт болса, поштаңызға растау сілтемесі жіберіледі. Бұрын Google немесе Email арқылы тіркелген болсаңыз, қайта тіркелудің қажеті жоқ — кіру бетіне өтіңіз. Мұғалім рөлін мектеп әкімшісі бекітеді.");
         }
       } else if (currentMode === "recovery") {
         const result = await client.auth.resetPasswordForEmail(trimmedEmail, {
@@ -149,7 +149,20 @@ export function AuthForm({
         if (result.error) {
           setMessage(translateAuthError(result.error.message));
         } else {
-          window.location.assign(safeNextPath);
+          const { data: profile } = await client.from("profiles")
+            .select("role, is_active, is_teacher_approved")
+            .eq("user_id", result.data.user.id)
+            .maybeSingle();
+          const routes: Record<string, string> = {
+            STUDENT: "/app/student", TEACHER: "/app/teacher",
+            PARENT: "/app/parent", DIRECTOR: "/app/director", DEPUTY: "/app/deputy",
+          };
+          if (!profile?.is_active || (profile.role === "TEACHER" && !profile.is_teacher_approved) || !routes[profile.role]) {
+            await client.auth.signOut();
+            setMessage("Аккаунт рұқсаты әлі бекітілмеген. Мектеп әкімшісіне хабарласыңыз.");
+          } else {
+            window.location.assign(safeNextPath === "/app" ? routes[profile.role] : safeNextPath);
+          }
         }
       }
     } catch {
@@ -294,6 +307,14 @@ export function AuthForm({
           ? "Тіркелуге өтінім беру"
           : "Қалпына келтіру сілтемесін жіберу"}
       </button>
+
+      {currentMode === "signup" && (
+        <div style={{ marginTop: "14px", padding: "12px", borderRadius: "8px", border: "1px solid var(--border, #dce4e1)", fontSize: "12px", lineHeight: 1.6 }}>
+          <strong>Google аккаунтыңыз бар ма?</strong>
+          <p style={{ margin: "6px 0" }}>Бұрын Google арқылы кірген болсаңыз, қайта тіркелмеңіз. Рөлді мектеп әкімшісі бекітеді.</p>
+          <a href="/login" style={{ color: "#246b78", fontWeight: 600 }}>Google арқылы кіру →</a>
+        </div>
+      )}
 
       {currentMode === "login" && (
         <>
