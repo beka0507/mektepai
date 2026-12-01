@@ -98,6 +98,13 @@ export default async function LoginPage({
           )}
 
           <AuthForm nextPath="/app" mode="login" />
+          <section className="demo-entry" style={{marginTop:24,padding:16,border:"1px solid var(--line,#dce4e1)",borderRadius:14}}>
+            <div style={{display:"flex",alignItems:"center",gap:8,color:"#246b78"}}><Sparkles size={18}/><strong>Демо кабинеттер</strong></div>
+            <p style={{fontSize:13,lineHeight:1.6,margin:"8px 0 12px"}}>Тіркелусіз платформаны көріңіз. Барлық дерек — ойдан шығарылған үлгі, өзгерістер тек осы браузерде сақталады.</p>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
+              {([["student","Оқушы"],["teacher","Мұғалім"],["parent","Ата-ана"],["director","Директор"],["deputy","Завуч"]] as const).map(([role,label])=><Link key={role} href={`/demo/${role}`} className="button button-ghost" style={{minHeight:44,textAlign:"center",whiteSpace:"normal",gridColumn:role==="deputy"?"1 / -1":undefined}}>Демо {label.toLowerCase()} болып кіру</Link>)}
+            </div>
+          </section>
 
           {/* Dev Mode Only Preview: Not shown to real production users unless explicitly configured */}
           {isDevOrDemoAllowed && !configured && (
