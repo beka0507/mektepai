@@ -223,6 +223,8 @@ export default function Home() {
         </Link>
         <span>Мектептің интеллектуалды цифрлық ортасы</span>
         <Link href="/login">Кіру</Link>
+        <Link href="/privacy">Құпиялық саясаты</Link>
+        <Link href="/terms">Пайдалану шарттары</Link>
         <span>© 2026 MektepAI</span>
       </footer>
     </main>
