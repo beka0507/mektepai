@@ -19,6 +19,7 @@ export function AdminSidebar({ role, name, schoolName = DEFAULT_SCHOOL_NAME }: {
       </div>
       <div className="role-caption">{role === "DIRECTOR" ? "ДИРЕКТОР" : "ОҚУ ІСІНІҢ ОРЫНБАСАРЫ"}</div>
       <nav className="demo-nav">
+        <Link href="/onboarding"><UsersRound /> Тіркелу өтінімдері</Link>
         {links.map(([label, href, Icon]) => (
           <Link href={href} key={href} aria-current={path === href ? "page" : undefined}>
             <Icon />{label}
