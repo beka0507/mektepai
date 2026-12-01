@@ -7,7 +7,11 @@ import styles from "./showcase.module.css";
 
 type Store=Record<string,Row[]>;
 const storageKey="mektepai-showcase-v1";
-const fresh=():Store=>Object.fromEntries(Object.entries(pages).map(([k,p])=>[k,p.rows.map(r=>({id:r.id,values:[...r.values]}))]));
+const fresh=():Store=>{
+ const state:Store=Object.fromEntries(Object.entries(pages).map(([k,p])=>[k,p.rows.map(r=>({id:r.id,values:[...r.values]}))]));
+ for(const role of Object.keys(roles) as Role[])state["profile-"+role]=pages.profile.rows.map((r,i)=>({id:r.id,values:i===0?[r.values[0],people[role]]:[...r.values]}));
+ return state;
+};
 const isAdmin=(role:Role)=>role==="director"||role==="deputy";
 const url=(role:Role,key="home")=>"/demo/"+role+(key==="home"?"":"/"+key);
 const iconFor=(key:string)=>key==="home"?LayoutDashboard:key==="schedule"||key==="lessons"||key==="events"?CalendarDays:key==="notifications"||key==="announcements"?Bell:key==="map"?MapPin:["assistant","tutor","studio"].includes(key)?Sparkles:["teachers","students","parents","classes","children","my-class","enrollment"].includes(key)?Users:["assignments","grades","attendance"].includes(key)?ClipboardList:["progress","analytics"].includes(key)?Activity:BookOpen;
@@ -45,7 +49,8 @@ export function Showcase({role,section}:{role:Role;section:string}){
   try{
    const saved=JSON.parse(localStorage.getItem(storageKey)||"null");
    if(saved&&typeof saved==="object")for(const k of Object.keys(defaults)){
-    if(Array.isArray(saved[k])&&saved[k].every((r:Row)=>r&&typeof r.id==="string"&&Array.isArray(r.values)&&r.values.length===pages[k].columns.length&&r.values.every(v=>typeof v==="string")))defaults[k]=saved[k];
+    if(Array.isArray(saved[k])&&saved[k].every((r:Row)=>r&&typeof r.id==="string"&&Array.isArray(r.values)&&r.values.length===(pages[k]?.columns.length||2)&&r.values.every(v=>typeof v==="string")))defaults[k]=saved[k];
+    for(const k of Object.keys(saved))if(k.startsWith("answer-")&&Array.isArray(saved[k])&&saved[k].length===1&&Array.isArray(saved[k][0]?.values)&&typeof saved[k][0].values[0]==="string")defaults[k]=saved[k];
    }
   }catch{}
   setStore(defaults);setReady(true);
@@ -54,9 +59,10 @@ export function Showcase({role,section}:{role:Role;section:string}){
  useEffect(()=>{setQuery("");setDetail(null);setEditor(null);setMenu(false);setDay("Барлығы");setNotice("");setChat([]);setLesson("");},[role,section]);
  const list=(k:string)=>store[k]||[];
  const activeKey=section==="lessons"?"schedule":section==="my-class"?"students":section;
+ const storeKey=activeKey==="profile"?"profile-"+role:activeKey;
  const page=pages[activeKey];
  const admin=isAdmin(role);
- const studentRows=list("students").filter(r=>r.values[0]==="Әлихан Демо");
+ 
  const attendanceRows=list("attendance").filter(r=>r.values[1]==="Әлихан Демо");
  const gradeAverage=avg(list("grades").map(r=>Number(r.values[2])).filter(Number.isFinite));
  const present=attendanceRows.length?Math.round(attendanceRows.filter(r=>["Қатысты","Кешікті"].includes(r.values[3])).length/attendanceRows.length*100):0;
@@ -74,10 +80,23 @@ export function Showcase({role,section}:{role:Role;section:string}){
   e.preventDefault();if(!editor||!page)return;
   const values=editor.values.map(x=>x.trim());if(values.some(x=>!x))return;
   if(activeKey==="assignments"&&values[5]!=="—"&&(!Number.isFinite(Number(values[5]))||Number(values[5])<0||Number(values[5])>100)){setNotice("Балл 0–100 аралығында болуы тиіс.");return;}
+  if(activeKey==="schedule"){
+   const time=/^(\d{2}:\d{2})[–-](\d{2}:\d{2})$/.exec(values[1]);
+   if(!time||time[1]>=time[2]){setNotice("Уақытты 08:00–08:45 форматында енгізіңіз.");return;}
+   const conflict=list("schedule").some(r=>{const t=/^(\d{2}:\d{2})[–-](\d{2}:\d{2})$/.exec(r.values[1]);return r.id!==editor.id&&r.values[0]===values[0]&&t&&time[1]<t[2]&&time[2]>t[1]&&(r.values[3]===values[3]||r.values[4]===values[4]||r.values[5]===values[5]);});
+   if(conflict){setNotice("Кесте қайшылығы: мұғалім, сынып немесе кабинет бос емес.");return;}
+  }
   const id=editor.id||newId();
-  mutate(activeKey,rows=>editor.id?rows.map(r=>r.id===id?{id,values}:r):[{id,values},...rows],"Демо жазба сақталды.");audit(editor.id?"Жазба жаңартылды":"Жаңа жазба қосылды");
+  mutate(storeKey,rows=>editor.id?rows.map(r=>r.id===id?{id,values}:r):[{id,values},...rows],"Демо жазба сақталды.");audit(editor.id?"Жазба жаңартылды":"Жаңа жазба қосылды");
  }
  function changeStatus(row:Row,index:number,value:string){
+  if(activeKey==="enrollment"&&value==="Мақұлданды"){
+    const [name,kind,details]=row.values;
+    setStore(old=>{const key=kind==="Оқушы"?"students":kind==="Мұғалім"?"teachers":kind==="Ата-ана"?"parents":null;
+      if(!key||old[key].some(r=>r.values[0]===name))return old;
+      const values=key==="students"?[name,details,"—","Белсенді"]:key==="teachers"?[name,details,"Бекітілмеген","Белсенді"]:[name,details,"8А","Расталған"];
+      return {...old,[key]:[{id:newId(),values},...old[key]]};});
+  }
   mutate(activeKey,rows=>rows.map(r=>r.id===row.id?{...r,values:r.values.map((v,i)=>i===index?value:v)}:r),"Демо күйі жаңартылды.");audit(value);
  }
  function submitWork(row:Row){
@@ -94,16 +113,17 @@ export function Showcase({role,section}:{role:Role;section:string}){
   const csv=[page.columns,...visible.map(r=>r.values)].map(row=>row.map(v=>'"'+v.replaceAll('"','""')+'"').join(";")).join("\n");
   const href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=href;a.download="mektepai-demo-"+activeKey+".csv";a.click();URL.revokeObjectURL(href);
  }
- const rows=section==="profile"?list("profile").map((r,i)=>i===0?{...r,values:[r.values[0],people[role]]}:r):list(activeKey);
+ const rows=list(storeKey);
  const visible=rows.filter(r=>{
   if(["student","parent"].includes(role)&&activeKey==="attendance"&&r.values[1]!=="Әлихан Демо")return false;
   if(["student","parent"].includes(role)&&["schedule","assignments"].includes(activeKey)&&r.values[activeKey==="schedule"?4:2]!=="8А")return false;
   if(section==="lessons"&&role==="teacher"&&r.values[3]!=="Дана Демо")return false;
   if(section==="my-class"&&r.values[1]!=="8А")return false;
+  if(section==="classes"&&role==="teacher"&&!list("teachers").find(t=>t.values[0]==="Дана Демо")?.values[2].split(",").map(x=>x.trim()).includes(r.values[0]))return false;
   if(activeKey==="schedule"&&day!=="Барлығы"&&r.values[0]!==day)return false;
   return r.values.join(" ").toLowerCase().includes(query.toLowerCase());
  });
- const cards:Record<Role,[string,string,string][]>={student:[["Үлгерім",gradeAverage+"%","grades"],["Тапсырмалар",String(pending),"assignments"],["Қатысу",present+"%","attendance"],["Жетістіктер",String(list("achievements").length),"achievements"]],teacher:[["Менің сыныптарым","2","classes"],["Тексерілетін жұмыс",String(reviewCount),"assignments"],["Сабақтар",String(list("schedule").filter(r=>r.values[3]==="Дана Демо").length),"lessons"],["Оқу материалдары",String(list("materials").length),"materials"]],parent:[["Баланың үлгерімі",gradeAverage+"%","grades"],["Қатысу",present+"%","attendance"],["Тапсырмалар",String(pending),"assignments"],["Хабарламалар",String(newCount),"notifications"]],director:[["Оқушылар",String(list("students").length),"students"],["Мұғалімдер",String(list("teachers").length),"teachers"],["Сыныптар",String(list("classes").length),"classes"],["Өтінімдер",String(list("enrollment").filter(r=>r.values[3]==="Қаралуда").length),"enrollment"]],deputy:[["Сыныптар",String(list("classes").length),"classes"],["Мұғалімдер",String(list("teachers").length),"teachers"],["Сабақтар",String(list("schedule").length),"schedule"],["Қатысу",present+"%","attendance"]]};
+ const cards:Record<Role,[string,string,string][]>={student:[["Үлгерім",gradeAverage+"%","grades"],["Тапсырмалар",String(pending),"assignments"],["Қатысу",present+"%","attendance"],["Жетістіктер",String(list("achievements").length),"achievements"]],teacher:[["Менің сыныптарым",String(list("teachers").find(t=>t.values[0]==="Дана Демо")?.values[2].split(",").filter(x=>x.trim()).length||0),"classes"],["Тексерілетін жұмыс",String(reviewCount),"assignments"],["Сабақтар",String(list("schedule").filter(r=>r.values[3]==="Дана Демо").length),"lessons"],["Оқу материалдары",String(list("materials").length),"materials"]],parent:[["Баланың үлгерімі",gradeAverage+"%","grades"],["Қатысу",present+"%","attendance"],["Тапсырмалар",String(pending),"assignments"],["Хабарламалар",String(newCount),"notifications"]],director:[["Оқушылар",String(list("students").length),"students"],["Мұғалімдер",String(list("teachers").length),"teachers"],["Сыныптар",String(list("classes").length),"classes"],["Өтінімдер",String(list("enrollment").filter(r=>r.values[3]==="Қаралуда").length),"enrollment"]],deputy:[["Сыныптар",String(list("classes").length),"classes"],["Мұғалімдер",String(list("teachers").length),"teachers"],["Сабақтар",String(list("schedule").length),"schedule"],["Қатысу",present+"%","attendance"]]};
  function bars(){return <div className={styles.bars}>{list("grades").map(r=><div key={r.id} className={styles.barRow}><span>{r.values[0]}</span><div className={styles.track}><i style={{width:Math.min(100,Math.max(0,Number(r.values[2])||0))+"%"}}/></div><b>{r.values[2]}%</b></div>)}</div>}
  function smallRows(key:string,limit=4){return <div className={styles.smallRows}>{list(key).slice(0,limit).map(r=><div key={r.id}><span><b>{r.values[0]}</b><small>{r.values.slice(1,3).join(" · ")}</small></span><span className={styles.tag}>{r.values[r.values.length-1]}</span></div>)}</div>}
  function ask(e:FormEvent){e.preventDefault();const q=prompt.trim();if(!q)return;const lower=q.toLowerCase();const reply=lower.includes("кесте")?"8А сыныбының үлгі кестесі: дүйсенбі 08:00 математика, 08:55 информатика. Толық кестені мәзірден ашыңыз.":lower.includes("теңдеу")?"Квадрат теңдеуді ax²+bx+c=0 түріне келтіріңіз. D=b²−4ac. Мысалы, x²−5x+6=0 үшін D=1, түбірлері 2 және 3.":lower.includes("python")?"Python тілінде for циклі тізім элементтерін кезекпен өңдейді. Мысалы: for i in range(5): print(i).":"Бұл демонстрациялық көмекші. Кесте, квадрат теңдеу немесе Python туралы сұрап көріңіз.";setChat(old=>[...old,{who:"Сіз",text:q},{who:"Демо көмекші",text:reply}]);setPrompt("");}
@@ -134,7 +154,7 @@ export function Showcase({role,section}:{role:Role;section:string}){
       {activeKey==="assignments"&&role==="teacher"&&["Тапсырылды","Бағаланды"].includes(detail.values[4])&&<form onSubmit={e=>{e.preventDefault();gradeWork(detail)}}><p><b>Оқушы жауабы:</b> {list("answer-"+detail.id)[0]?.values[0]||"Үлгі жауап: тапсырма орындалды, шешу жолы көрсетілді."}</p><label>Балл<input type="number" min="0" max="100" required value={score} onChange={e=>setScore(e.target.value)}/></label><label>Кері байланыс<textarea value={feedback} onChange={e=>setFeedback(e.target.value)}/></label><button className={styles.primary}>Бағалау</button></form>}
       {activeKey==="children"&&<Link className={styles.primary} href={url(role,"grades")}>Баланың бағаларын ашу</Link>}
       {["materials","knowledge-base"].includes(activeKey)&&<p className={styles.document}>Үлгі құжат: {detail.values[0]}. Бұл материал оқу процесін ұйымдастыруға арналған демонстрациялық жазба. Нақты файл тіркелмеген.</p>}
-      {canEdit(role,activeKey)&&<div className={styles.actions}><button className={styles.secondary} onClick={()=>{setEditor({id:detail.id,values:[...detail.values]});setDetail(null)}}>Өңдеу</button><button className={styles.danger} onClick={()=>{if(window.confirm("Демо жазбаны өшіру керек пе?")){mutate(activeKey,r=>r.filter(x=>x.id!==detail.id),"Демо жазба өшірілді.");audit("Жазба өшірілді");}}}>Өшіру</button></div>}
+      {canEdit(role,activeKey)&&<div className={styles.actions}><button className={styles.secondary} onClick={()=>{setEditor({id:detail.id,values:[...detail.values]});setDetail(null)}}>Өңдеу</button><button className={styles.danger} onClick={()=>{if(window.confirm("Демо жазбаны өшіру керек пе?")){mutate(storeKey,r=>r.filter(x=>x.id!==detail.id),"Демо жазба өшірілді.");audit("Жазба өшірілді");}}}>Өшіру</button></div>}
     </div>}
    </article>:null}
    <footer className={styles.footer}>MektepAI · таныстыру нұсқасы · Нақты аккаунттар мен мектеп базасынан бөлек</footer>
