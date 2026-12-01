@@ -1,322 +1,70 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-function translateAuthError(errorMsg: string): string {
-  const lower = errorMsg.toLowerCase();
-  if (lower.includes("invalid login credentials") || lower.includes("invalid_credentials")) {
-    return "Кіру мүмкін болмады: Email немесе құпиясөз қате енгізілді.";
-  }
-  if (lower.includes("email not confirmed")) {
-    return "Электрондық поштаңыз әлі расталмаған. Поштаңызды ашып, растау сілтемесін басыңыз.";
-  }
-  if (lower.includes("already registered") || lower.includes("user_already_exists")) {
-    return "Бұл email мекенжайымен пайдаланушы бұрын тіркелген. Кіру бетіне өтіңіз немесе құпиясөзді қалпына келтіріңіз.";
-  }
-  if (lower.includes("password should be at least")) {
-    return "Құпиясөз тым қысқа. Қауіпсіздік үшін кемінде 8 таңба енгізіңіз.";
-  }
-  if (lower.includes("rate limit") || lower.includes("too many requests")) {
-    return "Сұрау саны тым көп. Біраздан соң қайталап көріңіз.";
-  }
-  return errorMsg || "Авторизация кезінде қате орын алды. Деректерді тексеріңіз.";
+function friendlyError(value:string) {
+  const msg=value.toLowerCase();
+  if(msg.includes("invalid login credentials")) return "Email немесе құпиясөз дұрыс емес. Google арқылы кіріп көріңіз.";
+  if(msg.includes("email not confirmed")) return "Алдымен поштаңыздағы растау сілтемесін ашыңыз.";
+  if(msg.includes("rate limit")||msg.includes("too many requests")) return "Сұрау саны шектен асты. Кейінірек қайталаңыз.";
+  if(msg.includes("password")) return "Құпиясөз талаптарын тексеріңіз.";
+  return "Авторизация аяқталмады. Қайталап көріңіз.";
 }
 
-export function AuthForm({
-  nextPath = "/app",
-  mode = "login",
-}: {
-  nextPath?: string;
-  mode?: "login" | "signup" | "recovery";
-}) {
-  const [currentMode, setCurrentMode] = useState<"login" | "signup" | "recovery">(mode);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [role, setRole] = useState<"STUDENT" | "TEACHER" | "PARENT">("STUDENT");
-  const [joinCode, setJoinCode] = useState("");
-  const [subject, setSubject] = useState("");
-  const [childInfo, setChildInfo] = useState("");
-  const [message, setMessage] = useState("");
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const safeNextPath = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/app";
-
-  async function signInWithGoogle() {
-    setMessage("");
-    setIsSuccess(false);
-    const client = createSupabaseBrowserClient();
-    if (!client) {
-      setMessage("Авторизация қызметі қолжетімсіз.");
-      return;
-    }
-    setLoading(true);
+export function AuthForm({mode="login"}:{nextPath?:string;mode?:"login"|"signup"|"recovery"}) {
+  const [currentMode,setMode]=useState(mode);
+  const [email,setEmail]=useState("");
+  const [name,setName]=useState("");
+  const [password,setPassword]=useState("");
+  const [loading,setLoading]=useState(false);
+  const [message,setMessage]=useState("");
+  const [success,setSuccess]=useState(false);
+  async function google() {
+    setMessage("");setSuccess(false);setLoading(true);
     try {
-      const { error } = await client.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: new URL("/auth/callback", window.location.origin).toString(),
-          queryParams: { prompt: "select_account" },
-        },
-      });
-      if (error) {
-        setMessage(translateAuthError(error.message));
-        setLoading(false);
-      }
-    } catch {
-      setMessage("Google арқылы кіру мүмкін болмады. Қайталап көріңіз.");
-      setLoading(false);
-    }
+      const client=createSupabaseBrowserClient();
+      if(!client) throw new Error("unavailable");
+      const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:new URL("/auth/callback",window.location.origin).toString(),queryParams:{prompt:"select_account"}}});
+      if(error){setMessage(friendlyError(error.message));setLoading(false);}
+    } catch {setMessage("Google қызметі қолжетімсіз.");setLoading(false);}
   }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setIsSuccess(false);
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail) {
-      setMessage("Email мекенжайын енгізіңіз.");
-      return;
-    }
-
-    if (currentMode === "signup") {
-      if (fullName.trim().length < 2) {
-        setMessage("Толық аты-жөніңізді енгізіңіз.");
-        return;
-      }
-      if (role === "STUDENT" && !joinCode.trim()) {
-        setMessage("Сыныптың шақыру кодын (Join Code) енгізіңіз.");
-        return;
-      }
-      if (role === "TEACHER" && !subject.trim()) {
-        setMessage("Оқытатын негізгі пәніңізді енгізіңіз.");
-        return;
-      }
-      if (role === "PARENT" && !childInfo.trim()) {
-        setMessage("Баланың аты-жөні немесе кодын енгізіңіз.");
-        return;
-      }
-    }
-
-    const client = createSupabaseBrowserClient();
-    if (!client) {
-      setMessage(
-        "Назар аударыңыз: Vercel Production ортасында Supabase Auth әлі бапталмаған (NEXT_PUBLIC_SUPABASE_URL орнатылмаған). Бұлттық жүйеге кіру үшін жоба әкімшісі Vercel Environment Variables баптауларына Supabase кілттерін қосуы қажет."
-      );
-      return;
-    }
-
-    setLoading(true);
-    setMessage("");
-
+  async function submit(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();setMessage("");setSuccess(false);setLoading(true);
     try {
-      if (currentMode === "signup") {
-        const metadata: Record<string, string> = {
-          full_name: fullName.trim(),
-          role,
-        };
-        if (role === "STUDENT" && joinCode.trim()) metadata.join_code = joinCode.trim();
-        if (role === "TEACHER" && subject.trim()) metadata.subject = subject.trim();
-        if (role === "PARENT" && childInfo.trim()) metadata.child_info = childInfo.trim();
-
-        const result = await client.auth.signUp({
-          email: trimmedEmail,
-          password,
-          options: {
-            data: metadata,
-            emailRedirectTo: `${window.location.origin}/app`,
-          },
-        });
-        if (result.error) {
-          setMessage(translateAuthError(result.error.message));
-        } else {
-          setIsSuccess(true);
-          setMessage("Тіркелу сәтті аяқталды! Растау хаты поштаңызға жолданды. Поштаңызды тексеріп, аккаунтыңызды растаңыз.");
-        }
-      } else if (currentMode === "recovery") {
-        const result = await client.auth.resetPasswordForEmail(trimmedEmail, {
-          redirectTo: `${window.location.origin}/reset-password`,
-        });
-        if (result.error) {
-          setMessage(translateAuthError(result.error.message));
-        } else {
-          setIsSuccess(true);
-          setMessage("Құпиясөзді қалпына келтіру сілтемесі поштаңызға сәтті жіберілді. Поштаңызды тексеріңіз.");
-        }
+      const client=createSupabaseBrowserClient();
+      if(!client) throw new Error("unavailable");
+      const address=email.trim();
+      if(currentMode==="signup"){
+        const {data,error}=await client.auth.signUp({email:address,password,options:{data:{full_name:name.trim()},emailRedirectTo:new URL("/auth/callback",window.location.origin).toString()}});
+        if(error){setMessage(friendlyError(error.message));return;}
+        if(data.session){window.location.assign("/auth/continue");return;}
+        setSuccess(true);
+        setMessage("Жаңа аккаунт болса, поштаңыздағы растау сілтемесін ашыңыз. Бұрын тіркелген болсаңыз, Google немесе Email арқылы кіріңіз. Мектеп пен рөлді кіргеннен кейін таңдайсыз.");
+      } else if(currentMode==="recovery"){
+        const {error}=await client.auth.resetPasswordForEmail(address,{redirectTo:new URL("/reset-password",window.location.origin).toString()});
+        if(error){setMessage(friendlyError(error.message));return;}
+        setSuccess(true);setMessage("Егер аккаунт бар болса, қалпына келтіру хаты жіберіледі.");
       } else {
-        const result = await client.auth.signInWithPassword({ email: trimmedEmail, password });
-        if (result.error) {
-          setMessage(translateAuthError(result.error.message));
-        } else {
-          window.location.assign(safeNextPath);
-        }
+        const {error}=await client.auth.signInWithPassword({email:address,password});
+        if(error){setMessage(friendlyError(error.message));return;}
+        window.location.assign("/auth/continue");
       }
-    } catch {
-      setMessage("Күтпеген желілік қате орын алды. Қайталап көріңіз.");
-    } finally {
-      setLoading(false);
-    }
+    } catch {setMessage("Қызметпен байланыс үзілді. Қайталап көріңіз.");} finally {setLoading(false);}
   }
-
-  return (
-    <form className="auth-form" onSubmit={(event) => void submit(event)}>
-      {currentMode === "signup" && (
-        <>
-          <label>
-            Аты-жөніңіз (Толық)
-            <input
-              type="text"
-              autoComplete="name"
-              placeholder="Мысалы: Асан Серікұлы"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-            />
-          </label>
-
-          <label>
-            Платформадағы рөліңіз
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as "STUDENT" | "TEACHER" | "PARENT")}
-              style={{
-                width: "100%",
-                padding: "8px 12px",
-                borderRadius: "6px",
-                border: "1px solid var(--border, #c3d4d7)",
-                background: "var(--card, #ffffff)",
-                fontSize: "13px",
-                marginBottom: "12px",
-              }}
-            >
-              <option value="STUDENT">Оқушы (Сынып коды арқылы)</option>
-              <option value="TEACHER">Мұғалім (Пән бойынша өтінім)</option>
-              <option value="PARENT">Ата-ана (Балаға байланысу)</option>
-            </select>
-          </label>
-
-          {role === "STUDENT" && (
-            <label>
-              Сыныптың шақыру коды (Join Code)
-              <input
-                type="text"
-                placeholder="Мысалы: CLASS-8A немесе мұғалім берген код"
-                value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value)}
-                required
-              />
-            </label>
-          )}
-
-          {role === "TEACHER" && (
-            <label>
-              Оқытатын негізгі пәніңіз
-              <input
-                type="text"
-                placeholder="Мысалы: Информатика, Математика, Физика"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                required
-              />
-            </label>
-          )}
-
-          {role === "PARENT" && (
-            <label>
-              Баланың аты-жөні немесе коды
-              <input
-                type="text"
-                placeholder="Мысалы: Әлихан Сейітов (8А сыныбы)"
-                value={childInfo}
-                onChange={(e) => setChildInfo(e.target.value)}
-                required
-              />
-            </label>
-          )}
-        </>
-      )}
-
-      <label>
-        Email
-        <input
-          type="email"
-          autoComplete="email"
-          placeholder="user@mektep.kz"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-        />
-      </label>
-
-      {currentMode !== "recovery" && (
-        <label>
-          Құпиясөз
-          <input
-            type="password"
-            autoComplete={currentMode === "signup" ? "new-password" : "current-password"}
-            minLength={8}
-            placeholder="Кемінде 8 таңба"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
-        </label>
-      )}
-
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "4px 0 12px", fontSize: "12px" }}>
-        {currentMode === "login" && (
-          <button
-            type="button"
-            onClick={() => { setCurrentMode("recovery"); setMessage(""); setIsSuccess(false); }}
-            style={{ background: "none", border: "none", color: "#246b78", cursor: "pointer", padding: 0, textDecoration: "underline" }}
-          >
-            Құпиясөзді ұмыттыңыз ба?
-          </button>
-        )}
-        {currentMode === "recovery" && (
-          <button
-            type="button"
-            onClick={() => { setCurrentMode("login"); setMessage(""); setIsSuccess(false); }}
-            style={{ background: "none", border: "none", color: "#246b78", cursor: "pointer", padding: 0, textDecoration: "underline" }}
-          >
-            ← Кіруге оралу
-          </button>
-        )}
-      </div>
-
-      <button className="button button-blue" type="submit" disabled={loading} style={{ width: "100%", minHeight: "38px" }}>
-        {loading
-          ? "Орындалуда..."
-          : currentMode === "login"
-          ? "Кіру"
-          : currentMode === "signup"
-          ? "Тіркелуге өтінім беру"
-          : "Қалпына келтіру сілтемесін жіберу"}
-      </button>
-
-      {currentMode === "login" && (
-        <>
-          <div style={{ textAlign: "center", margin: "12px 0", color: "var(--muted, #687a7d)", fontSize: "12px" }}>
-            немесе
-          </div>
-          <button className="button button-ghost" type="button" disabled={loading}
-            onClick={() => void signInWithGoogle()}
-            style={{ width: "100%", minHeight: "42px", display: "flex", alignItems: "center", justifyContent: "center", gap: "10px" }}>
-            <span aria-hidden="true" style={{ color: "#4285F4", fontWeight: 700, fontSize: "18px" }}>G</span>
-            Google арқылы кіру
-          </button>
-          <p style={{ fontSize: "11px", color: "var(--muted, #687a7d)", margin: "8px 0 0" }}>
-            Жаңа Google аккаунты оқушы профилін ашады. Басқа рөлді мектеп әкімшісі бекітеді.
-          </p>
-        </>
-      )}
-
-      {message && (
-        <p role="alert" style={{ marginTop: "12px", fontSize: "12px", color: isSuccess ? "#15803d" : "#b91c1c", lineHeight: "1.5" }}>
-          {message}
-        </p>
-      )}
-    </form>
-  );
+  return <form className="auth-form" onSubmit={submit}>
+    {currentMode!=="recovery"&&<>
+      <button type="button" className="button button-ghost" disabled={loading} onClick={()=>void google()} style={{width:"100%",minHeight:46,display:"flex",alignItems:"center",justifyContent:"center",gap:10}}><span aria-hidden="true" style={{fontWeight:700,color:"#4285F4",fontSize:20}}>G</span> Google арқылы {currentMode==="signup"?"тіркелу":"кіру"}</button>
+      <p style={{textAlign:"center",fontSize:12,color:"#67818b",margin:"10px 0"}}>немесе Email арқылы</p>
+    </>}
+    {currentMode==="signup"&&<label>Толық аты-жөніңіз<input autoComplete="name" required minLength={2} maxLength={160} value={name} onChange={e=>setName(e.target.value)}/></label>}
+    <label>Email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
+    {currentMode!=="recovery"&&<label>Құпиясөз<input type="password" autoComplete={currentMode==="signup"?"new-password":"current-password"} required minLength={currentMode==="signup"?8:1} value={password} onChange={e=>setPassword(e.target.value)}/></label>}
+    {currentMode==="login"&&<button type="button" onClick={()=>{setMode("recovery");setMessage("");}} style={{background:"none",border:0,color:"#246b78",textDecoration:"underline",cursor:"pointer",fontSize:12}}>Құпиясөзді ұмыттыңыз ба?</button>}
+    {currentMode==="recovery"&&<button type="button" onClick={()=>{setMode("login");setMessage("");}}>Кіруге оралу</button>}
+    <button className="button button-blue" type="submit" disabled={loading} style={{width:"100%",minHeight:44}}>{loading?"Орындалуда…":currentMode==="signup"?"Аккаунт құру":currentMode==="login"?"Кіру":"Қалпына келтіру хатын жіберу"}</button>
+    {currentMode==="signup"&&<p style={{fontSize:12}}>Келесі қадамда мектеп пен рөлді таңдайсыз. <Link href="/privacy">Құпиялық саясаты</Link> · <Link href="/terms">Пайдалану шарттары</Link></p>}
+    {message&&<p role="status" style={{fontSize:12,color:success?"#15803d":"#b91c1c",lineHeight:1.6}}>{message}</p>}
+  </form>;
 }
