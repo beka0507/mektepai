@@ -118,3 +118,54 @@ revoke execute on function public.submit_enrollment(uuid,uuid,text,text,text) fr
 revoke execute on function public.review_enrollment(uuid,uuid,boolean,text,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.submit_enrollment(uuid,uuid,text,text,text) to service_role;
 grant execute on function public.review_enrollment(uuid,uuid,boolean,text,uuid,uuid) to service_role;
+
+-- First director approval is reserved to the platform operator (service credential).
+-- Existing schools cannot be claimed by a public registration.
+create or replace function public.approve_first_director(p_request uuid)
+returns void language plpgsql security invoker set search_path = '' as $$
+declare v_req public.enrollment_requests%rowtype; v_profile public.profiles%rowtype;
+begin
+  select * into v_req from public.enrollment_requests where id=p_request for update;
+  if not found or v_req.requested_role<>'DIRECTOR' or v_req.status<>'PENDING' then raise exception 'REQUEST_INVALID'; end if;
+  perform 1 from public.schools where id=v_req.school_id for update;
+  if not found or exists(select 1 from public.profiles where school_id=v_req.school_id and role='DIRECTOR') then raise exception 'DIRECTOR_ALREADY_EXISTS'; end if;
+  select * into v_profile from public.profiles where user_id=v_req.user_id for update;
+  if not found or not v_profile.onboarding_required or v_profile.is_active then raise exception 'REQUEST_INVALID'; end if;
+  update public.profiles set school_id=v_req.school_id,role='DIRECTOR',first_name=split_part(v_req.full_name,' ',1),
+      last_name=coalesce(nullif(trim(substring(v_req.full_name from length(split_part(v_req.full_name,' ',1))+1)),''),'Пайдаланушы'),
+      is_active=true,is_teacher_approved=false,onboarding_required=false where user_id=v_req.user_id;
+  update public.enrollment_requests set status='APPROVED',reviewed_at=now(),review_note='Platform operator approved initial director' where id=p_request;
+end;
+$$;
+revoke execute on function public.approve_first_director(uuid) from public,anon,authenticated;
+grant execute on function public.approve_first_director(uuid) to service_role;
+
+-- Old direct RPCs must not bypass the new pending enrollment state.
+create or replace function public.join_class_by_code(p_code text)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare v_class_id uuid; v_school_id uuid;
+begin
+  if public."current_role"() is distinct from 'STUDENT' then raise exception 'FORBIDDEN'; end if;
+  v_school_id:=public.current_school_id();
+  if v_school_id is null then raise exception 'FORBIDDEN'; end if;
+  select id into v_class_id from public.classes where join_code=p_code and school_id=v_school_id and archived_at is null;
+  if v_class_id is null then raise exception 'CLASS_NOT_FOUND'; end if;
+  insert into public.class_memberships(class_id,student_id) values(v_class_id,auth.uid()) on conflict do nothing;
+  return v_class_id;
+end;
+$$;
+create or replace function public.request_child_link(p_student_id uuid)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare v_id uuid; v_school_id uuid;
+begin
+  if public."current_role"() is distinct from 'PARENT' then raise exception 'FORBIDDEN'; end if;
+  v_school_id:=public.current_school_id();
+  if v_school_id is null or not exists(select 1 from public.profiles where user_id=p_student_id and school_id=v_school_id and role='STUDENT' and is_active and not onboarding_required) then raise exception 'FORBIDDEN'; end if;
+  insert into public.parent_link_requests(school_id,parent_id,student_id) values(v_school_id,auth.uid(),p_student_id) returning id into v_id;
+  return v_id;
+end;
+$$;
+revoke execute on function public.join_class_by_code(text) from public,anon;
+revoke execute on function public.request_child_link(uuid) from public,anon;
+grant execute on function public.join_class_by_code(text) to authenticated;
+grant execute on function public.request_child_link(uuid) to authenticated;
