@@ -139,6 +139,8 @@ async function run() {
       user_id: userId,
       school_id: school.id,
       role: "DIRECTOR",
+      is_active: true,
+      onboarding_required: false,
       first_name: firstName,
       last_name: lastName,
       preferred_language: "kk",
