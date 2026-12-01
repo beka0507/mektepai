@@ -9,6 +9,7 @@ import { TeacherSidebar } from "@/components/teacher/teacher-shell";
 import { ParentSidebar } from "@/components/parent/parent-shell";
 import { AdminSidebar } from "@/components/admin/admin-shell";
 import { getAuthState } from "@/lib/auth/server";
+import { getLandingPath } from "@/lib/auth/landing";
 import { canAccessPath, defaultRouteForRole } from "@/lib/auth/permissions";
 import { getStudentProfile } from "@/services/students/profile";
 import { getTeacherOverview } from "@/services/teachers/overview";
@@ -64,11 +65,12 @@ function TopbarActions() {
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const pathname = (await headers()).get("x-pathname") ?? "";
-  const [auth, emergency, schoolName] = await Promise.all([
-    getAuthState(),
-    getStoredEmergencyAlert(),
-    getSchoolName(),
-  ]);
+  const auth = await getAuthState();
+  if (auth.configured) {
+    if (!auth.userId) redirect("/login");
+    if (!auth.profile || await getLandingPath() === "/onboarding") redirect("/onboarding");
+  }
+  const [emergency, schoolName] = await Promise.all([getStoredEmergencyAlert(), getSchoolName()]);
 
   if (auth.configured && auth.profile && pathname && !canAccessPath(auth.profile.role, pathname)) {
     redirect(defaultRouteForRole(auth.profile.role));
