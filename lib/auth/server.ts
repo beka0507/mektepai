@@ -8,8 +8,8 @@ export async function getAuthState(): Promise<AuthState> {
   const { data: userData } = await client.auth.getUser();
   if (!userData.user) return { configured: true, userId: null, profile: null };
 
-  const { data } = await client.from("profiles").select("user_id, school_id, role, first_name, last_name, preferred_language, phone, birth_date").eq("user_id", userData.user.id).maybeSingle();
-  const profile = data ? {
+  const { data } = await client.from("profiles").select("user_id, school_id, role, first_name, last_name, preferred_language, phone, birth_date, is_active, is_teacher_approved, onboarding_required").eq("user_id", userData.user.id).maybeSingle();
+  const profile = data && data.is_active && !data.onboarding_required && (data.role !== "TEACHER" || data.is_teacher_approved) ? {
     userId: data.user_id,
     schoolId: data.school_id,
     role: data.role as UserRole,
