@@ -1,8 +1,6 @@
 import Link from "next/link";
-import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { createServiceClient } from "@/lib/supabase/service";
 import { defaultRouteForRole } from "@/lib/auth/permissions";
 import type { UserRole } from "@/types/auth";
 
@@ -10,61 +8,61 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Мектепке қосылу — MektepAI" };
 const labels: Record<string,string> = { STUDENT:"Оқушы",TEACHER:"Мұғалім",PARENT:"Ата-ана",DEPUTY:"Завуч",DIRECTOR:"Директор" };
 const fieldStyle = { width:"100%",padding:"10px 12px",border:"1px solid var(--border,#ccd8df)",borderRadius:8,background:"var(--card,#fff)",color:"var(--foreground,#23404a)" } as const;
+type Snapshot = {
+  p: { user_id:string;school_id:string;role:UserRole;first_name:string;last_name:string;is_active:boolean;is_teacher_approved:boolean;onboarding_required:boolean };
+  admin:boolean;eligible:boolean;
+  req:{requested_role:string;status:string;review_note:string|null}|null;
+  schools:{id:string;name:string}[];
+  requests:{id:string;requested_role:string;full_name:string;details:string;status:string;submitted_at:string}[];
+  children:{user_id:string;first_name:string;last_name:string}[];
+  subjects:{id:string;name:string}[];
+  classes:{id:string;name:string;academic_year:string;join_code:string|null}[];
+};
 async function verifiedUser() {
   const client = await createSupabaseServerClient();
-  const user = client ? (await client.auth.getUser()).data.user : null;
-  if (!user || !user.email_confirmed_at) redirect("/login");
-  return user;
+  if (!client) redirect("/login");
+  const {data:{user},error}=await client.auth.getUser();
+  if (error||!user||!user.email_confirmed_at) redirect("/login");
+  return {client,user};
 }
-async function submitEnrollment(form: FormData) {
+async function gateway<T>(body:Record<string,unknown>) {
+  const {client}=await verifiedUser();
+  const {data,error}=await client.functions.invoke<T>("enrollment-gateway",{body});
+  if(!error&&data) return {data,code:null};
+  let code="BACKEND_UNAVAILABLE";
+  try {
+    const context=(error as {context?:Response}|null)?.context;
+    if(context instanceof Response){
+      const response=await context.json();
+      if(typeof response?.error==="string") code=response.error;
+    }
+  }catch{/* never expose raw backend details */}
+  console.error("enrollment gateway",body.action,code);
+  return {data:null,code};
+}
+async function submitEnrollment(form:FormData) {
   "use server";
-  const user = await verifiedUser();
-  const { error } = await createServiceClient().rpc("submit_enrollment", {
-    p_actor:user.id,p_school:String(form.get("school")||""),p_role:String(form.get("role")||""),
-    p_name:String(form.get("name")||""),p_details:String(form.get("details")||"")
-  });
-  if (error) redirect("/onboarding?error="+encodeURIComponent(error.message.includes("CLASS_CODE_INVALID")?"class":error.message.includes("REQUEST_EXISTS")?"exists":"submit"));
+  const result=await gateway({action:"submit",school:String(form.get("school")||""),role:String(form.get("role")||""),name:String(form.get("name")||""),details:String(form.get("details")||"")});
+  if(result.code) redirect("/onboarding?error="+(["class","exists"].includes(result.code)?result.code:"submit"));
   redirect("/onboarding");
 }
-async function review(form: FormData) {
+async function review(form:FormData) {
   "use server";
-  const user = await verifiedUser();
-  const { error } = await createServiceClient().rpc("review_enrollment",{
-    p_actor:user.id,p_request:String(form.get("request")||""),p_approve:form.get("decision")==="approve",
-    p_note:String(form.get("note")||""),p_child:form.get("child")||null,p_subject:form.get("subject")||null
-  });
-  redirect("/onboarding?"+(error?"error=review":"done=1"));
+  const result=await gateway({action:"review",request:String(form.get("request")||""),decision:String(form.get("decision")||""),note:String(form.get("note")||""),child:form.get("child")||null,subject:form.get("subject")||null});
+  redirect("/onboarding?"+(result.code?"error=review":"done=1"));
 }
 async function setupSchool(form:FormData) {
   "use server";
-  const user=await verifiedUser();
-  const db=createServiceClient();
-  const {data:admin}=await db.from("profiles").select("school_id,role,is_active,onboarding_required").eq("user_id",user.id).maybeSingle();
-  if(!admin?.is_active||admin.onboarding_required||admin.role!=="DIRECTOR") redirect("/onboarding?error=setup");
-  const name=String(form.get("name")||"").trim();
-  const kind=String(form.get("kind")||"");
-  const year=String(form.get("year")||"").trim();
-  if(name.length<1||name.length>80||!["class","subject"].includes(kind)||(kind==="class"&&!/^\\d{4}-\\d{4}$/.test(year))) redirect("/onboarding?error=setup");
-  const result=kind==="class"?await db.from("classes").insert({school_id:admin.school_id,name,academic_year:year,join_code:randomBytes(12).toString("hex")}):await db.from("subjects").insert({school_id:admin.school_id,name});
-  redirect("/onboarding?"+(result.error?"error=setup":"done=1"));
+  const result=await gateway({action:"setup",kind:String(form.get("kind")||""),name:String(form.get("name")||""),year:String(form.get("year")||"")});
+  redirect("/onboarding?"+(result.code?"error=setup":"done=1"));
 }
 export default async function OnboardingPage({searchParams}:{searchParams:Promise<{error?:string;done?:string}>}) {
-  const user = await verifiedUser();
-  const db = createServiceClient();
+  const {user}=await verifiedUser();
   const params=await searchParams;
-  const {data:p,error:profileError}=await db.from("profiles").select("user_id,school_id,role,first_name,last_name,is_active,is_teacher_approved,onboarding_required").eq("user_id",user.id).maybeSingle();
-  if(profileError||!p) return <main className="login-shell"><section className="login-panel"><h1>Профиль табылмады</h1><p>Әкімшіге хабарласыңыз.</p><Link href="/login">Кіруге оралу</Link></section></main>;
-  const admin=p.is_active&&!p.onboarding_required&&["DIRECTOR","DEPUTY"].includes(p.role);
-  const {data:req,error:requestError}=await db.from("enrollment_requests").select("*").eq("user_id",user.id).maybeSingle();
-  const {data:schools,error:schoolError}=await db.from("schools").select("id,name").order("name");
-  const {count:membership,error:membershipError}=await db.from("class_memberships").select("class_id",{count:"exact",head:true}).eq("student_id",user.id);
-  const eligible=p.onboarding_required||(p.is_active&&p.role==="STUDENT"&&!membershipError&&!membership);
-  const {data:requests,error:reviewListError}=admin?await db.from("enrollment_requests").select("id,requested_role,full_name,details,status,submitted_at").eq("school_id",p.school_id).eq("status","PENDING").order("submitted_at"):{data:[],error:null};
-  const {data:children}=admin?await db.from("profiles").select("user_id,first_name,last_name").eq("school_id",p.school_id).eq("role","STUDENT").eq("is_active",true).eq("onboarding_required",false):{data:[]};
-  const {data:subjects}=admin?await db.from("subjects").select("id,name").eq("school_id",p.school_id).is("archived_at",null):{data:[]};
-  const {data:classes}=admin?await db.from("classes").select("id,name,academic_year,join_code").eq("school_id",p.school_id).is("archived_at",null):{data:[]};
+  const {data:snapshot,code}=await gateway<Snapshot>({action:"load"});
+  if(!snapshot) return <main className="login-shell"><section className="login-panel"><h1>{code==="PROFILE_MISSING"?"Аккаунт профилі әлі дайын емес":"Мектеп деректерін жүктеу мүмкін болмады"}</h1><p>Google аккаунтыңыз расталды. Қайта ашып көріңіз.</p><Link className="button button-blue" href="/onboarding">Қайта жүктеу</Link><form action="/api/auth/signout" method="POST"><button className="button button-ghost">Аккаунттан шығу</button></form></section></main>;
+  const {p,admin,eligible,req,schools,requests,children,subjects,classes}=snapshot;
   const errors:Record<string,string>={setup:"Сынып немесе пән сақталмады. Мәліметтерді тексеріңіз.",class:"Сынып коды жарамсыз. Мектепті және кодты тексеріңіз.",exists:"Өтінім бұрын берілген.",submit:"Өтінім қабылданбады. Деректерді тексеріңіз.",review:"Шешім сақталмады. Рұқсатты, пәнді немесе оқушыны тексеріңіз."};
-  if(requestError||schoolError||membershipError||reviewListError) return <main className="login-shell"><section className="login-panel"><h1>Мектеп деректерін жүктеу мүмкін болмады</h1><p>Қайта ашып көріңіз. Мәселе қайталанса, әкімшіге хабарласыңыз.</p><Link href="/onboarding">Қайта жүктеу</Link></section></main>;
   return <main className="demo-page"><div className="login-shell" style={{padding:"32px 16px"}}><section className="login-panel" style={{width:"min(720px,100%)",padding:28}}>
     <Link className="brand" href="/">Mektep<span className="brand-light">AI</span></Link>
     <p style={{fontSize:12,color:"#67818b"}}>1. Аккаунт расталды · 2. Мектеп пен рөл · 3. Мақұлдау</p>
