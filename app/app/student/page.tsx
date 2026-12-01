@@ -49,17 +49,17 @@ export default async function StudentDashboardPage() {
   ]);
 
   // Determine current day of week (1: Monday .. 5: Friday)
-  const currentDay = new Date().getDay();
-  const currentWeekday = currentDay >= 1 && currentDay <= 5 ? currentDay : 1;
+  const currentDay = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:"Asia/Almaty"}).format(new Date()));
+  const currentWeekday = currentDay === 0 ? 7 : currentDay;
   const todayLessons = lessons.filter((l) => l.dayOfWeek === currentWeekday);
-  const displayLessons = todayLessons.length > 0 ? todayLessons : lessons.slice(0, 4);
+  const displayLessons = todayLessons;
 
   // Statistics calculation
   const pendingAssignments = assignments.filter((a) => a.status === "PENDING" || a.status === "OVERDUE");
   const present = records.filter((r) => r.status === "PRESENT").length;
   const excused = records.filter((r) => r.status === "EXCUSED").length;
-  const attendanceRate = records.length ? Math.round(((present + excused) / records.length) * 100) : 100;
-  const avgGrade = grades.length ? Math.round(grades.reduce((sum, g) => sum + g.value, 0) / grades.length) : 88;
+  const attendanceRate = records.length ? Math.round(((present + excused) / records.length) * 100) : null;
+  const avgGrade = grades.length ? Math.round(grades.reduce((sum, g) => sum + g.value, 0) / grades.length) : null;
 
   const greetingName = profile.firstName ? `${profile.firstName}!` : "Оқушы!";
   const className = profile.className ?? "Тағайындалмаған";
@@ -131,7 +131,7 @@ export default async function StudentDashboardPage() {
           </div>
           <h3 style={{ fontSize: 11, margin: "8px 0 2px" }}>Қатысу пайызы</h3>
           <p style={{ fontSize: 18, fontWeight: 700, color: "var(--ink)", margin: 0 }}>
-            {attendanceRate}%
+            {attendanceRate === null ? "—" : `${attendanceRate}%`}
           </p>
         </article>
 
@@ -142,7 +142,7 @@ export default async function StudentDashboardPage() {
           </div>
           <h3 style={{ fontSize: 11, margin: "8px 0 2px" }}>Орташа баға</h3>
           <p style={{ fontSize: 18, fontWeight: 700, color: "var(--ink)", margin: 0 }}>
-            {avgGrade}%
+            {avgGrade === null ? "—" : `${avgGrade}%`}
           </p>
         </article>
       </div>

@@ -55,6 +55,7 @@ export function defaultRouteForRole(role: UserRole): string {
 
 export function canAccessPath(role: UserRole, pathname: string): boolean {
   if (pathname === "/app" || pathname === "/app/") return true;
+  if (pathname.startsWith("/app/ai/studio")) return ["TEACHER","DIRECTOR","DEPUTY"].includes(role);
   if (pathname.startsWith("/app/ai") || pathname.startsWith("/app/community")) return true;
 
   if (pathname.startsWith("/app/student")) return role === "STUDENT";

@@ -25,11 +25,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 
   const client = await createSupabaseServerClient();
-  if (!client) {
-    const subs = getStoredSubmissions(id);
-    const submission = subs.find((s) => s.studentId === auth.userId) || null;
-    return NextResponse.json({ source: "demo", submission });
-  }
+  if (!client) return NextResponse.json({error:{code:"UNAVAILABLE",message:"Дерекқор қолжетімсіз."}},{status:503});
 
   const { data } = await client
     .from("submissions")
@@ -76,15 +72,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const client = await createSupabaseServerClient();
-  if (!client) {
-    const submission = saveSubmission({
-      assignmentId: id,
-      studentId: auth.userId,
-      studentName: auth.profile ? `${auth.profile.firstName} ${auth.profile.lastName}` : "Оқушы",
-      content: parsed.data.content,
-    });
-    return NextResponse.json({ ok: true, source: "demo", submission });
-  }
+  if (!client) return NextResponse.json({error:{code:"UNAVAILABLE",message:"Дерекқор қолжетімсіз."}},{status:503});
 
   // Validate assignment exists and is accepting submissions
   const { data: assignment, error: assignErr } = await client
@@ -93,18 +81,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     .eq("id", id)
     .maybeSingle();
 
-  if (assignErr || !assignment) {
-    // Check if in demo store
-    const submission = saveSubmission({
-      assignmentId: id,
-      studentId: auth.userId,
-      studentName: auth.profile ? `${auth.profile.firstName} ${auth.profile.lastName}` : "Оқушы",
-      content: parsed.data.content,
-    });
-    return NextResponse.json({ ok: true, source: "demo", submission });
-  }
+  if (assignErr || !assignment) return NextResponse.json({error:{code:"NOT_FOUND",message:"Тапсырма табылмады."}},{status:404});
 
-  if (assignment.status === "closed" || assignment.status === "archived") {
+  if (assignment.status !== "published") {
     return NextResponse.json({ error: { code: "ASSIGNMENT_CLOSED", message: "Бұл тапсырма қабылданбайды (мерзімі аяқталған)." } }, { status: 400 });
   }
 
@@ -121,7 +100,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const { data: upserted, error } = await client.from("submissions").upsert(
-    { assignment_id: id, student_id: auth.userId, content: parsed.data.content, status: "submitted" },
+    { assignment_id: id, student_id: auth.userId, content: parsed.data.content, status: "SUBMITTED" },
     { onConflict: "assignment_id,student_id" }
   ).select().single();
 
@@ -129,12 +108,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: { code: "SUBMIT_FAILED", message: "Тапсырманы жіберу мүмкін болмады." } }, { status: 400 });
   }
 
-  saveSubmission({
-    assignmentId: id,
-    studentId: auth.userId,
-    studentName: auth.profile ? `${auth.profile.firstName} ${auth.profile.lastName}` : "Оқушы",
-    content: parsed.data.content,
-  });
 
   return NextResponse.json({ ok: true, source: "supabase", submission: upserted });
 }

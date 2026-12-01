@@ -336,3 +336,14 @@ html[data-theme="dark"] .knowledge-document-row {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
+
+/* Shared accessible workspace typography */
+.demo-nav a { font-size: 13px; min-height: 44px; }
+.demo-heading p,.panel-caption,.demo-breadcrumb { font-size: 13px; line-height: 1.5; }
+.demo-panel h2 { font-size: 17px; }
+.demo-panel,.feature-card { padding: 18px; }
+.demo-panel p,.feature-card p,.quick-link,.assignment-card b,.assignment-card small,.grade-row { font-size: 13px; }
+.auth-form label,.auth-form input,.login-panel>p,.teacher-form label,.profile-grid label { font-size: 14px; }
+.auth-form input,.teacher-form input,.teacher-form select { min-height: 44px; }
+.button { font-size: 13px; }
+@media(max-width:640px){ .demo-nav { grid-template-columns: repeat(2,minmax(0,1fr)); } .feature-cards { grid-template-columns: repeat(2,minmax(0,1fr)) !important; } .demo-heading { flex-wrap: wrap; } .demo-panel { padding: 14px; } }

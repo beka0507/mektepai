@@ -16,17 +16,24 @@ function getDemoStudentAttendance(): AttendanceRecord[] {
   }));
 }
 
-export async function getStudentAttendance(): Promise<StudentAttendanceResult> {
+export async function getStudentAttendance(studentId?: string): Promise<StudentAttendanceResult> {
   const auth = await getAuthState();
   if (!auth.configured || !auth.userId) return { source: "demo", records: getDemoStudentAttendance() };
 
+  if (!auth.profile || (studentId && auth.profile.role !== "PARENT" && studentId !== auth.userId)) return {source:"supabase",records:[]};
   const client = await createSupabaseServerClient();
-  if (!client) return { source: "demo", records: getDemoStudentAttendance() };
+  if (!client) return {source:"supabase",records:[]};
+  const target = studentId || auth.userId;
+  if(auth.profile.role==="PARENT") {
+    if(!studentId) return {source:"supabase",records:[]};
+    const {data:link}=await client.from("parent_links").select("student_id").eq("parent_id",auth.userId).eq("student_id",target).eq("status","APPROVED").not("approved_at","is",null).maybeSingle();
+    if(!link) return {source:"supabase",records:[]};
+  }
 
   const { data } = await client
     .from("attendance")
     .select("id, occurred_on, status, note, subjects(name)")
-    .eq("student_id", auth.userId)
+    .eq("student_id", target)
     .order("occurred_on", { ascending: false });
 
   type AttendanceRow = { id: string; occurred_on: string; status: AttendanceStatus; note: string | null; subjects: { name?: string } | null };

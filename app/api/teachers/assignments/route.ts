@@ -14,7 +14,9 @@ const createAssignmentSchema = z.object({
 
 export async function GET() {
   const auth = await getAuthState();
-  if (!auth.configured || !auth.userId) {
+  if (auth.configured && (!auth.userId || !auth.profile)) return NextResponse.json({error:{code:"UNAUTHENTICATED",message:"Жүйеге кіріңіз."}},{status:401});
+  if (auth.configured && !["TEACHER","DIRECTOR","DEPUTY"].includes(auth.profile!.role)) return NextResponse.json({error:{code:"FORBIDDEN",message:"Рұқсат жоқ."}},{status:403});
+  if (!auth.configured) {
     return NextResponse.json({ source: "demo", assignments: getStoredAssignments() });
   }
 
@@ -23,7 +25,10 @@ export async function GET() {
     return NextResponse.json({ source: "demo", assignments: getStoredAssignments() });
   }
 
-  const { data } = await client.from("assignments").select("*, subjects(name)").order("created_at", { ascending: false });
+  let query = client.from("assignments").select("*, subjects(name)").eq("school_id",auth.profile!.schoolId).order("created_at", { ascending: false });
+  if(auth.profile!.role==="TEACHER") query=query.eq("teacher_id",auth.userId!);
+  const { data,error } = await query;
+  if(error) return NextResponse.json({error:{code:"READ_FAILED",message:"Тапсырмалар жүктелмеді."}},{status:503});
   return NextResponse.json({ source: "supabase", assignments: data });
 }
 
@@ -62,17 +67,7 @@ export async function POST(request: Request) {
   }
 
   const client = await createSupabaseServerClient();
-  if (!client || !auth.profile) {
-    const assignment = saveAssignment({
-      title,
-      subject,
-      className,
-      description,
-      dueAt: dueAt || null,
-      teacher: auth.profile ? `${auth.profile.firstName} ${auth.profile.lastName}` : "Мұғалім",
-    });
-    return NextResponse.json({ ok: true, source: "demo", assignment });
-  }
+  if (!client || !auth.profile) return NextResponse.json({error:{code:"UNAVAILABLE",message:"Дерекқор қолжетімсіз."}},{status:503});
 
   // Resolve class_id and subject_id for this school
   const { data: classRecord } = await client
@@ -106,26 +101,9 @@ export async function POST(request: Request) {
       .single();
 
     if (!error && data) {
-      const assignment = saveAssignment({
-        title,
-        subject,
-        className,
-        description,
-        dueAt: dueAt || null,
-        teacher: `${auth.profile.firstName} ${auth.profile.lastName}`,
-      });
-      return NextResponse.json({ ok: true, source: "supabase", assignment: { ...data, ...assignment } });
+      return NextResponse.json({ ok: true, source: "supabase", assignment: data });
     }
   }
 
-  // Graceful fallback to memory store if school relations are not yet fully seeded
-  const assignment = saveAssignment({
-    title,
-    subject,
-    className,
-    description,
-    dueAt: dueAt || null,
-    teacher: `${auth.profile.firstName} ${auth.profile.lastName}`,
-  });
-  return NextResponse.json({ ok: true, source: "demo", assignment });
+  return NextResponse.json({error:{code:"SAVE_FAILED",message:"Тапсырма сақталмады. Әкімшілік нақты сынып пен пәнді бекітуі қажет."}},{status:400});
 }

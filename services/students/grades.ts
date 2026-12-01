@@ -18,17 +18,24 @@ function getDemoStudentGrades(): SubjectGrade[] {
   }));
 }
 
-export async function getStudentGrades(): Promise<StudentGradesResult> {
+export async function getStudentGrades(studentId?: string): Promise<StudentGradesResult> {
   const auth = await getAuthState();
   if (!auth.configured || !auth.userId) return { source: "demo", grades: getDemoStudentGrades() };
 
+  if (!auth.profile || (studentId && auth.profile.role !== "PARENT" && studentId !== auth.userId)) return {source:"supabase",grades:[]};
   const client = await createSupabaseServerClient();
-  if (!client) return { source: "demo", grades: getDemoStudentGrades() };
+  if (!client) return {source:"supabase",grades:[]};
+  const target = studentId || auth.userId;
+  if(auth.profile.role==="PARENT") {
+    if(!studentId) return {source:"supabase",grades:[]};
+    const {data:link}=await client.from("parent_links").select("student_id").eq("parent_id",auth.userId).eq("student_id",target).eq("status","APPROVED").not("approved_at","is",null).maybeSingle();
+    if(!link) return {source:"supabase",grades:[]};
+  }
 
   const { data } = await client
     .from("grades")
     .select("id, value, feedback, grade_type, created_at, subjects(name), assignments(subjects(name))")
-    .eq("student_id", auth.userId)
+    .eq("student_id", target)
     .order("created_at", { ascending: false });
 
   type GradeRow = { id: string; value: number; feedback: string | null; grade_type: GradeType; created_at: string; subjects: { name?: string } | null; assignments: { subjects?: { name?: string } } | null };

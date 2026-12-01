@@ -44,7 +44,7 @@ export function TeacherActionForm({ kind }: { kind: "assignment" | "attendance" 
         });
         const data = await res.json();
         if (res.ok) {
-          setMessage("Тапсырма сәтті жарияланды! Оқушылар мен ата-аналар кабинетіне дереу қосылды.");
+          setMessage("Тапсырма сақталды.");
           setAssignTitle("");
           setAssignDesc("");
           setAssignDue("");
@@ -65,15 +65,14 @@ export function TeacherActionForm({ kind }: { kind: "assignment" | "attendance" 
         });
         const data = await res.json();
         if (res.ok) {
-          setMessage("Қатысу жазбасы сәтті сақталды! Үлгерім мен ата-аналар бөлімі жаңартылды.");
+          setMessage("Қатысу жазбасы сақталды.");
           setAttReason("");
           router.refresh();
         } else {
           setMessage(data.error?.message || "Қатысуды сақтау кезінде қате болды.");
         }
       } else {
-        setMessage(`Материал «${matTitle || "жаңа файл"}» жүктелді және сыныпқа бекітілді.`);
-        setMatTitle("");
+        setMessage("Файл жүктеу әзірге бұл бөлімде қолжетімсіз. Білім қоры бөлімін пайдаланыңыз.");
       }
     } catch {
       setMessage("Сервермен байланыс қатесі орын алды.");

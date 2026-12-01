@@ -19,6 +19,7 @@ export async function getParentProfile(): Promise<{ source: "demo" | "supabase";
 
 export async function getParentChildren(targetParentId?: string): Promise<{ source: "demo" | "supabase"; children: ParentChild[] }> {
   const auth = await getAuthState();
+  if(auth.configured && (!auth.profile || auth.profile.role!=="PARENT" || (targetParentId && targetParentId!==auth.userId))) return {source:"supabase",children:[]};
   const parentId = targetParentId || auth.userId || "demo-parent";
 
   const client = await createSupabaseServerClient();
@@ -44,7 +45,7 @@ export async function getParentChildren(targetParentId?: string): Promise<{ sour
           phone: null,
           birthDate: null,
           schoolName: DEFAULT_SCHOOL_NAME,
-          className: "8А",
+          className: null,
         },
         status: (row.status === "APPROVED" || row.status === "REJECTED" ? row.status : row.approved_at ? "APPROVED" : "PENDING") as ParentChild["status"],
         requestedAt: row.approved_at ?? new Date().toISOString(),
@@ -53,6 +54,7 @@ export async function getParentChildren(targetParentId?: string): Promise<{ sour
     }
   }
 
+  if(auth.configured) return {source:"supabase",children:[]};
   const requests = getParentLinkRequests({ parentId });
   if (requests.length > 0) {
     const children: ParentChild[] = requests.map((req) => ({
@@ -82,10 +84,10 @@ export async function getParentChildOverview(id: string, targetParentId?: string
 
   const [scheduleRes, gradesRes, assignmentsRes, attendanceRes, progressRes] = await Promise.all([
     getStudentSchedule(),
-    getStudentGrades(),
-    getStudentAssignments(),
-    getStudentAttendance(),
-    getStudentProgress(),
+    getStudentGrades(id),
+    getStudentAssignments(id),
+    getStudentAttendance(id),
+    getStudentProgress(id),
   ]);
 
   const overview: ParentChildOverview = {
@@ -94,7 +96,7 @@ export async function getParentChildOverview(id: string, targetParentId?: string
     assignments: assignmentsRes.assignments,
     attendance: attendanceRes.records,
     progress: progressRes.subjects,
-    achievements: DEMO_ACHIEVEMENTS,
+    achievements: source==="supabase"?[]:DEMO_ACHIEVEMENTS,
   };
 
   return { source, overview };
@@ -104,12 +106,12 @@ export async function getParentNotifications(): Promise<{ source: "demo" | "supa
   const auth = await getAuthState();
   return !auth.configured || !auth.userId || auth.profile?.role !== "PARENT"
     ? { source: "demo", notifications: DEMO_PARENT_NOTIFICATIONS }
-    : { source: "supabase", notifications: DEMO_PARENT_NOTIFICATIONS };
+    : { source: "supabase", notifications: [] };
 }
 
 export async function getParentMessages(): Promise<{ source: "demo" | "supabase"; messages: ParentMessage[] }> {
   const auth = await getAuthState();
   return !auth.configured || !auth.userId || auth.profile?.role !== "PARENT"
     ? { source: "demo", messages: DEMO_PARENT_MESSAGES }
-    : { source: "supabase", messages: DEMO_PARENT_MESSAGES };
+    : { source: "supabase", messages: [] };
 }
